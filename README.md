@@ -28,7 +28,9 @@ To move a world to another device, open *Save* and choose *Download world*. On t
 
 ## How organisms learn
 
-Plants grow mostly in five patches with different seasons. Organisms that reach the same plant at the same time share its energy. Moving and trying to eat cost energy. Starvation and collisions with rocks cost health. Organisms die when their health runs out or they reach 2,500 steps. If fewer than ten survive, the simulation adds random newcomers.
+Plants are the only food. They grow mostly in five patches with different seasons. Organisms that eat the same plant at the same time share its energy. Moving and trying to eat cost energy. Organisms bump each other aside without injury. Starvation and collisions with rocks cost health.
+
+Organisms die when their health runs out or they reach 2,500 steps. A family can die out completely. If fewer than ten organisms survive, the simulation adds random newcomers to bring the population back to ten.
 
 Each network has 115 parameters. Ten inputs describe the nearest plant, organism and obstacle, plus the organism's own energy. Eight hidden units feed three outputs. Gaussian noise lets the organism try different actions.
 
