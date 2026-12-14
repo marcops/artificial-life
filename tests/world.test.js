@@ -64,3 +64,41 @@ test('reject incompatible, malformed and oversized saves', () => {
   w.organisms[1].genome[0] = NaN;
   assert.throws(() => unpack(pack(w)));
 });
+
+test('the first birth sets the record, which survives ties, death and saving', () => {
+  const w = createWorld(1, 10);
+  assert.equal(w.record, null);
+  for (const body of w.organisms.slice(0, 2)) Object.assign(body, { age: MIN_AGE, energy: 120 });
+  step(w);
+  const [first, second] = w.organisms.slice(-2);
+  assert.equal(first.gen, second.gen);
+  const record = { id: first.id, gen: 1, t: 1, hue: first.hue };
+  assert.deepEqual(w.record, record);
+  assert.equal(snapshot(w).stats.recordAlive, true);
+  first.health = 0;
+  first.energy = 0;
+  step(w);
+  assert.equal(snapshot(w).stats.recordAlive, false);
+  assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(w)))).record, record);
+  Object.assign(second, { age: MIN_AGE, energy: 120 });
+  step(w);
+  assert.equal(w.record.gen, 2);
+  assert.equal(w.record.t, 3);
+  assert.equal(w.record.id, w.organisms.at(-1).id);
+});
+
+test('older saves report a known peak without inventing a missing organism', () => {
+  const w = createWorld(1, 10);
+  advance(w, 200);
+  delete w.record;
+  const body = w.organisms[0];
+  Object.assign(body, { gen: 1, age: 20 });
+  assert.equal(unpack(pack(w)).record.inferred, true);
+  assert.equal(w.record.id, body.id);
+  assert.equal(w.record.t, 180);
+  delete w.record;
+  w.history.at(-2).gen_max = 2;
+  assert.deepEqual(unpack(pack(w)).record, { id: null, gen: 2, t: 150, inferred: true });
+  w.record.t = 201;
+  assert.throws(() => unpack(pack(w)));
+});

@@ -4,10 +4,14 @@ import { spawn, metabolize, updatePopulation } from './population.js';
 import { movePopulation, collectFood } from './movement.js';
 import { SAMPLE_INTERVAL, HISTORY_LIMIT, MAX_POP, MIN_POP } from './rules.js';
 
-export function createWorld(seed = 1, count = 100) {
+function checkCount(count) {
   if (!Number.isInteger(count) || count < MIN_POP || count > MAX_POP) {
     throw new RangeError('Invalid population');
   }
+}
+
+export function createWorld(seed = 1, count = 100) {
+  checkCount(count);
   const world = {
     seed,
     rng: seed,
@@ -28,6 +32,7 @@ export function createWorld(seed = 1, count = 100) {
     patches: [],
     plants: [],
     organisms: [],
+    record: null,
     history: [{ t: 0, gen: 0, gen_max: 0 }],
   };
   populateTerrain(world);

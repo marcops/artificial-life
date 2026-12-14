@@ -156,6 +156,13 @@ function refresh() {
   notify(bodies.get(selected), camera.following);
 }
 
+export function locate(id) {
+  if (!bodies.has(id)) return;
+  selected = id;
+  camera.follow();
+  refresh();
+}
+
 export function follow() {
   if (!bodies.size) return;
   if (camera.following) camera.center();

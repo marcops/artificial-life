@@ -63,10 +63,12 @@ function handleSpace(event) {
   }
 }
 
-export function bindControls({ send, follow, showStats, isPaused }) {
+export function bindControls({ send, follow, locate, showStats, isPaused }) {
   byId('pause').onclick = () => send('pause', !isPaused());
   for (const button of speeds) button.onclick = () => send('speed', Number(button.dataset.speed));
   byId('follow').onclick = follow;
+  byId('locate').onclick = locate;
+  byId('explain').onclick = () => byId('evolutionHelp').showModal();
   byId('options').onclick = () => {
     showStats();
     byId('settings').showModal();

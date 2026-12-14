@@ -38,6 +38,9 @@ export function spawn(world, parent) {
     baseline: 0,
   };
   if (!parent) avoidRocks(body, world.rocks);
+  if (body.gen > (world.record?.gen ?? 0)) {
+    world.record = { id: body.id, gen: body.gen, t: world.t, hue: body.hue };
+  }
   world.organisms.push(body);
 }
 

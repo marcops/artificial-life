@@ -4,11 +4,15 @@
 
 The habitat starts with 100 organisms. Each has a small neural network that decides where to turn, how fast to move and when to eat. If you follow one long enough, you might see it lose half its energy in a single step. Look nearby for its offspring.
 
-![Artificial Life showing 100 organisms, the generation chart and the age, energy and health of the selected organism](images/habitat.webp)
+![Artificial Life showing 100 organisms and the generation 7 record set by organism #274 at step 1,462](images/habitat.webp)
 
 ## Watching a generation
 
 Click an organism and choose *Follow organism* to follow it. Its size changes with its energy. Offspring usually share their parent's color, with a slight shift at birth.
+
+*Generation record* shows the first organism to reach the highest generation and the step when it was born. Choose *Follow* beside the record to find it while it's alive. The record stays after it dies. Older saves show *Known peak* when only surviving organisms and chart samples are available.
+
+Open **?** beside *Evolution* to see what offspring inherit. Generation counts births along a family line. Even a record holder can starve. In the screenshot, #274 has reached generation 7 and already used up all its energy.
 
 At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. An organism needs more than 90 energy units and must be older than 150 steps to reproduce. The chart samples the highest and average generation among living organisms every 50 steps. The highest generation can fall if its last member dies.
 
