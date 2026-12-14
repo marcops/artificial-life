@@ -6,7 +6,7 @@ export const pack = world => ({format, world});
 // Validate both file imports and browser data before replacing the running world.
 export function unpack(data) {
   const check = valid => {
-    if (!valid) throw new Error('Arquivo de evolução inválido ou incompatível.');
+    if (!valid) throw new Error('Invalid or incompatible save file.');
   };
   const number = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
   const integer = (v, min=0, max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && number(v,min,max);

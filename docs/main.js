@@ -2,15 +2,15 @@ import * as habitat from './habitat.js';
 import {paintCell} from './art.js';
 
 const $ = id => document.getElementById(id);
-const number = new Intl.NumberFormat('pt-BR', {minimumIntegerDigits:1});
+const number = new Intl.NumberFormat('en-US', {minimumIntegerDigits:1});
 const format = n => number.format(n);
 const speedButtons = document.querySelectorAll('[data-speed]');
 let world, frame, selected, sample, history = [], lastUI = 0;
 const extras = {
-  births:'Nascimentos', deaths:'Mortes', respawns:'Reposições aleatórias',
-  gen_avg:'Geração média', energy_avg:'Energia média', age_avg:'Idade média',
-  food_rate:'Alimentos por organismo a cada mil passos',
-  learned_avg:'Aprendizado |Δw|', params:'Parâmetros por rede'
+  births:'Births', deaths:'Deaths', respawns:'Random respawns',
+  gen_avg:'Average generation', energy_avg:'Average energy', age_avg:'Average age',
+  food_rate:'Food per organism per 1,000 steps',
+  learned_avg:'Mean weight change |Δw|', params:'Parameters per network'
 };
 for (const [key,label] of Object.entries(extras)) {
   const row = document.createElement('div');
@@ -24,7 +24,7 @@ for (const [key,label] of Object.entries(extras)) {
 
 function status(text) {
   $('state').textContent=text;
-  $('state').classList.toggle('live',text==='Ao vivo');
+  $('state').classList.toggle('live',text==='Live');
 }
 
 function inspect(b, following) {
@@ -34,26 +34,26 @@ function inspect(b, following) {
     const portrait=$('portrait').getContext('2d');
     portrait.clearRect(0,0,240,152);
     if (b) paintCell(portrait,b,132,76,166,-.46);
-    $('name').textContent=b ? 'Organismo '+habitat.tag(b.id) : 'Fim da vida';
-    $('generation').textContent=b ? 'Geração '+format(b.gen) : 'Clique em outro no habitat';
+    $('name').textContent=b ? 'Organism '+habitat.tag(b.id) : 'Organism died';
+    $('generation').textContent=b ? 'Generation '+format(b.gen) : 'Click another organism in the habitat';
     selected=b?.id;
   }
   if ($('follow').ariaPressed!==String(following)) $('follow').setAttribute('aria-pressed',following);
   const label=$('follow').querySelector('span');
-  const action=!b ? 'Selecionar outro' : following ? 'Parar de seguir' : 'Seguir organismo';
+  const action=!b ? 'Select another' : following ? 'Stop following' : 'Follow organism';
   if (label.textContent!==action) label.textContent=action;
   if (!changed && !frame.paused && now-lastUI<180) return;
   lastUI=now;
   for (const key of ['age','energy','health']) {
     $(key).value=b?.[key] ?? 0;
-    $(key+'Text').textContent=b ? format(b[key])+(key==='age'?' / '+format(world.config.max_age)+' passos':'%') : '–';
+    $(key+'Text').textContent=b ? format(b[key])+(key==='age'?' / '+format(world.config.max_age)+' steps':'%') : '–';
   }
-  $('step').textContent='Passo '+format(frame.stats.t);
+  $('step').textContent='Step '+format(frame.stats.t);
   for (const key of ['pop','plants','gen_max']) $(key).textContent=format(frame.stats[key]);
   if ($('settings').open) showExtras();
 }
 function showExtras() {
-  if (frame) for (const key in extras) $(key).textContent=frame.stats[key].toLocaleString('pt-BR',{maximumFractionDigits:4});
+  if (frame) for (const key in extras) $(key).textContent=frame.stats[key].toLocaleString('en-US',{maximumFractionDigits:4});
 }
 
 const chart=$('graph'), g=chart.getContext('2d');
@@ -103,15 +103,15 @@ function plot() {
     g.textAlign='center';
     g.font='13px system-ui';
     g.fillStyle='#b9ccca';
-    g.fillText('Primeiros nascimentos após o passo '+format(world.config.repro_min_age), x((low+high)/2),y(tick*2)-6);
+    g.fillText('Births can begin after step '+format(world.config.repro_min_age), x((low+high)/2),y(tick*2)-6);
   }
-  chart.setAttribute('aria-label','Geração máxima '+history.at(-1).gen_max+', média '+format(history.at(-1).gen));
+  chart.setAttribute('aria-label','Highest generation '+history.at(-1).gen_max+', average '+format(history.at(-1).gen));
 }
 new ResizeObserver(plot).observe(chart);
 
 function settings() {
   $('countValue').textContent=$('count').value;
-  $('mutationValue').textContent=(+$('mutation').value).toFixed(2).replace('.',',');
+  $('mutationValue').textContent=(+$('mutation').value).toFixed(2);
 }
 function initialize(msg) {
   lastUI=0;
@@ -133,10 +133,10 @@ function initialize(msg) {
 function render(msg) {
   const now=performance.now(), step=msg.stats.t;
   if (msg.speed!==frame?.speed || msg.paused!==frame?.paused) {
-    status(msg.paused?'Pausado':'Ao vivo');
+    status(msg.paused?'Paused':'Live');
     $('playIcon').setAttribute('d',msg.paused?'M6 3l15 9-15 9z':'M5 4h5v16H5zm9 0h5v16h-5z');
-    const label=msg.paused?'Continuar':'Pausar';
-    $('pause').title=label+' (espaço)';
+    const label=msg.paused?'Resume':'Pause';
+    $('pause').title=label+' (Space)';
     $('pause').setAttribute('aria-label',label);
     for (const el of speedButtons) el.setAttribute('aria-pressed',+el.dataset.speed===msg.speed);
     sample={now,step};
@@ -144,7 +144,7 @@ function render(msg) {
   }
   if (!msg.paused && msg.speed>1 && now-sample.now>=1500) {
     const actual=(step-sample.step)*1000/(now-sample.now)/world.baseRate;
-    $('rate').textContent='Ritmo real '+format(Math.round(actual*10)/10)+'×';
+    $('rate').textContent='Actual speed '+format(Math.round(actual*10)/10)+'×';
     $('rate').hidden=actual>msg.speed*.93;
     sample={now,step};
   }
@@ -172,19 +172,19 @@ function fileError(message) {
   $('fileError').hidden=!message;
 }
 
-worker.onerror=()=>status('Falha ao iniciar a simulação');
+worker.onerror=()=>status('Could not start the simulation');
 worker.onmessage=({data:msg})=>{
   switch (msg.type) {
     case 'init': initialize(msg); break;
     case 'frame': render(msg); break;
     case 'saved':
-      $('saveStatus').textContent='Salvo neste navegador no passo '+format(msg.t)+'.';
+      $('saveStatus').textContent='Saved in this browser at step '+format(msg.t)+'.';
       $('files').classList.remove('warning');
       $('saveNow').disabled=false;
       break;
     case 'storageError':
       $('files').classList.add('warning');
-      $('saveStatus').textContent='Não foi possível salvar neste navegador. Baixe uma cópia para guardar a evolução.';
+      $('saveStatus').textContent='Your browser could not save this world. Download a copy to keep your progress.';
       $('saveNow').disabled=true;
       break;
     case 'download': {
@@ -199,7 +199,7 @@ worker.onmessage=({data:msg})=>{
       $('saves').close();
       break;
     case 'importError':
-      fileError('Arquivo inválido ou incompatível. A evolução atual foi mantida.');
+      fileError('Invalid or incompatible save file. Your current world is unchanged.');
       break;
   }
 };
@@ -210,7 +210,7 @@ $('files').onclick=()=>{
 $('closeSaves').onclick=()=>$('saves').close();
 $('download').onclick=()=>send('export');
 $('saveNow').onclick=()=>{
-  $('saveStatus').textContent='Salvando…';
+  $('saveStatus').textContent='Saving…';
   send('save');
 };
 $('upload').onclick=()=>$('file').click();
@@ -218,7 +218,7 @@ $('file').onchange=()=>{
   const file=$('file').files[0];
   if (!file) return;
   if (file.size>8*1024*1024) {
-    fileError('Escolha um arquivo de até 8 MB.');
+    fileError('Choose a file up to 8 MB.');
     $('file').value='';
     return;
   }
@@ -230,7 +230,7 @@ $('replace').onclose=async()=>{
   $('file').value='';
   if ($('replace').returnValue!=='load') return;
   try { send('import',await file.text()); }
-  catch { fileError('Não foi possível ler o arquivo.'); }
+  catch { fileError('Could not read the file.'); }
 };
 document.addEventListener('visibilitychange',()=>send('visible',!document.hidden));
 window.addEventListener('pagehide',()=>send('visible',false));
