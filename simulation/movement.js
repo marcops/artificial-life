@@ -1,0 +1,49 @@
+import { TAU, bound } from './rules.js';
+import { avoidRocks, nearest } from './terrain.js';
+
+function advance(body, move, rocks) {
+  body.angle = (body.angle + 0.35 * move.turn + TAU) % TAU;
+  const speed = 0.4 * (move.speed + 1);
+  body.x = bound(body.x + speed * Math.cos(body.angle));
+  body.y = bound(body.y + speed * Math.sin(body.angle));
+  move.hit = avoidRocks(body, rocks);
+}
+
+// Accumulate displacements before applying them so both bodies share the impact.
+function collisions(bodies, moves) {
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const dx = bodies[i].x - bodies[j].x;
+      const dy = bodies[i].y - bodies[j].y;
+      const squared = dx * dx + dy * dy;
+      if (squared >= 1) continue;
+      const distance = Math.sqrt(squared);
+      const scale = (0.5 * (1 - distance)) / Math.max(distance, 0.001);
+      moves[i].dx += scale * dx;
+      moves[i].dy += scale * dy;
+      moves[j].dx -= scale * dx;
+      moves[j].dy -= scale * dy;
+    }
+  }
+}
+
+export function movePopulation({ organisms, rocks }, moves) {
+  organisms.forEach((body, i) => advance(body, moves[i], rocks));
+  collisions(organisms, moves);
+  organisms.forEach((body, i) => {
+    body.x = bound(body.x + moves[i].dx);
+    body.y = bound(body.y + moves[i].dy);
+  });
+}
+
+export function collectFood(world, moves) {
+  const eaters = new Map();
+  for (let i = 0; i < moves.length; i++) {
+    const move = moves[i];
+    if (!move.eat) continue;
+    move.food = nearest(world.organisms[i], world.plants, 1.6);
+    if (move.food) eaters.set(move.food, (eaters.get(move.food) ?? 0) + 1);
+  }
+  if (eaters.size) world.plants = world.plants.filter((plant) => !eaters.has(plant));
+  return eaters;
+}
