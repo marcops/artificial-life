@@ -1,0 +1,9 @@
+{
+  "name": "artificial-life",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node preview.js",
+    "test": "node --test"
+  }
+}

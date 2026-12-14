@@ -1,71 +1,37 @@
-# Artificial Life V1
+# Artificial Life
 
-A small natural ecosystem in which 100 organisms move, eat, age, reproduce and evolve, each controlled by its own tiny neural network. Learning is hybrid. **Genetic evolution** acts across generations, and **individual learning** acts during each organism's life.
+[Run the simulation](https://marcops.github.io/artificial-life/)
 
-V1 aims for a complete cycle that you can watch from start to finish. It does not try to simulate all of biology.
+The habitat starts with 100 organisms. Each has a small neural network that decides where to turn, how fast to move and when to eat. If you follow one long enough, you might see it lose half its energy in a single step. Look nearby for its offspring.
 
-```
-Python (simulation engine) ──► PyTorch (batched neural controllers) ──► WebSocket ──► Three.js (live view + controls)
-```
+![Artificial Life showing 100 organisms, the generation chart and the age, energy and health of the selected organism](images/habitat.webp)
 
-## Run it
+## Watching a generation
 
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python server.py              # open http://localhost:8765
-```
+Click an organism and choose *Seguir organismo* to follow it. Its size changes with its energy. Offspring usually share their parent's color, with a slight shift at birth.
 
-Options: `--organisms 200`, `--seed 3`, `--port 9000`.
+At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. An organism needs more than 90 energy units and must be older than 150 steps to reproduce. The chart samples the highest and average generation among living organisms every 50 steps. The highest generation can fall if its last member dies.
 
-Headless comparison with and without individual learning:
+Use Space to pause while the habitat has focus. The left and right arrows change the selection. Scroll to zoom and drag to pan. *Ajustes* controls mutation, individual learning and the starting population for the next reset.
 
-```bash
-python bench.py --steps 6000
-```
+## Saving a world
 
-## The brain: 115 parameters
+The browser saves the current world in IndexedDB every five seconds and when you pause. Reopen the page in the same browser profile to continue. Clearing site data removes that save.
 
-Each organism has a multilayer perceptron (MLP) with **10 inputs → 8 hidden (tanh) → 3 outputs (tanh)**, which comes to **115 weights**. All networks run together as one batched PyTorch call (`torch.bmm`), so 100 organisms cost about the same as one.
+To move a world to another device, open *Salvar* and choose *Baixar evolução*. On the other device, choose *Salvar* then *Carregar evolução* and select the JSON file. Loading replaces the current save and opens the world paused. The file includes the neural networks, learning history, plants, rocks and random generator state.
 
-| Inputs (10) | Outputs (3) |
-|---|---|
-| nearest plant: sin, cos (relative angle), closeness | turn |
-| nearest organism: sin, cos, closeness | speed |
-| nearest obstacle (rock or wall): sin, cos, closeness | eat (> 0 = try to eat) |
-| own energy | |
+## How organisms learn
 
-The policy is stochastic: Gaussian noise (σ = 0.3) is added to each output. The noise lets the organisms explore.
+Plants grow mostly in five patches with different seasons. Organisms that reach the same plant at the same time share its energy. Moving and trying to eat cost energy. Starvation and collisions with rocks cost health. Organisms die when their health runs out or they reach 2,500 steps. If fewer than ten survive, the simulation adds random newcomers.
 
-## Two separate learning mechanisms
+Each network has 115 parameters. Ten inputs describe the nearest plant, organism and obstacle, plus the organism's own energy. Eight hidden units feed three outputs. Gaussian noise lets the organism try different actions.
 
-The actual weights are `genome + learned`.
+During its lifetime, an organism adjusts its network using the change in energy after each action as a reward. The update uses REINFORCE with eligibility traces. A newborn inherits a mutated copy of its parent's genome and starts with zero learned adjustments. Turn off *Aprendizado individual* to see how the population changes through inheritance and selection alone.
 
-- **Genome (evolution).** These are inherited. A child receives its parent's genome plus small Gaussian mutations. Only selection changes it: the organisms that gather enough energy reproduce.
-- **Learned (individual learning).** This is a per-life delta that starts at **zero** at birth. It is trained online by REINFORCE with eligibility traces. The reward is the organism's own change in energy (eating is positive; moving, trying to eat and ageing cost energy). Nobody labels anything: each organism learns from its own experience alone.
+## Running locally
 
-The learned delta is **not inherited** in V1. This keeps what was learned within one life apart from what was selected across generations, so you can compare the two. Untick *Individual learning* in the UI to run on evolution alone, or run `bench.py`.
+With Node.js 22 or later, run `npm start` and open [localhost](http://127.0.0.1:8765/). Run `npm test` to check inheritance and save files. Both commands use Node's built-in modules.
 
-## World rules
+The browser runs [the simulation](docs/world.js) in a Web Worker. WebGL 2 draws the organisms and plants in one batch, with Canvas 2D as a fallback. The simulation pauses in hidden tabs. At high speeds, the worker limits how much time it spends per frame. *Ritmo real* shows when it falls behind.
 
-- Each organism has energy, health, age, a genome and a lineage colour (hue, inherited with drift).
-- Plants grow in 5 fertile regions. Each region's growth rate rises and falls with its own season, so food moves around the map. A few plants appear anywhere.
-- Eating near a plant gives energy, shared if several organisms eat it at once. Moving, trying to eat and ageing cost energy.
-- An organism with no energy loses health. Hitting a rock also costs health. An organism dies when its health runs out or when it reaches its maximum age.
-- An organism with enough energy and age reproduces asexually and splits its energy with the child.
-- If the population falls below 10, random organisms are added (shown as *Random respawns*).
-
-All the numbers are in `Config` in `sim.py`.
-
-## Files
-
-| File | Role |
-|---|---|
-| `sim.py` | world, sensors, batched networks, learning, evolution, stats |
-| `server.py` | runs the simulation and streams frames over WebSocket; serves `web/` |
-| `web/` | Three.js view: organisms (cones coloured by lineage, sized by energy), plants, rocks, live stats, chart and controls |
-| `bench.py` | headless run, learning off vs on |
-
-## Controls
-
-Speed (simulation steps per frame), mutation strength, individual learning on/off, number of organisms on reset, pause and reset. Drag to orbit the view and scroll to zoom.
+GitHub Pages serves the `docs/` folder from `main`.
