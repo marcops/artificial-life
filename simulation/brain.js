@@ -1,4 +1,6 @@
-import { MAX_ENERGY, PLANT_ENERGY, SIZE, clamp } from './rules.js';
+import { PLANT_ENERGY, SIZE, clamp } from './rules.js';
+import { hunter, capacity } from './traits.js';
+import { nearestPrey, pursue } from './hunting.js';
 import { nearest } from './terrain.js';
 import { gaussian } from './random.js';
 
@@ -19,8 +21,8 @@ const hidden = new Float64Array(HIDDEN);
 const weights = new Float64Array(PARAMS);
 const delta = new Float64Array(OUTPUTS);
 
-function sense(body, target, offset, distance) {
-  if (!target || distance >= RANGE) {
+function sense(body, target, offset, range, distance) {
+  if (!target || distance >= range) {
     input.fill(0, offset, offset + 3);
     return;
   }
@@ -29,7 +31,7 @@ function sense(body, target, offset, distance) {
   const angle = Math.atan2(dy, dx) - body.angle;
   input[offset] = Math.sin(angle);
   input[offset + 1] = Math.cos(angle);
-  input[offset + 2] = 1 - (distance ?? Math.sqrt(dx * dx + dy * dy)) / RANGE;
+  input[offset + 2] = 1 - (distance ?? Math.sqrt(dx * dx + dy * dy)) / range;
 }
 
 function closestWall({ x, y }, distance) {
@@ -39,8 +41,11 @@ function closestWall({ x, y }, distance) {
 }
 
 function readInputs(world, body) {
-  sense(body, nearest(body, world.plants, RANGE), 0);
-  sense(body, nearest(body, world.organisms, RANGE), 3);
+  const range = RANGE * body.traits.vision;
+  const hunting = hunter(body.traits);
+  const prey = hunting ? nearestPrey(body, world.organisms, range) : null;
+  sense(body, hunting ? prey : nearest(body, world.plants, range), 0, range);
+  sense(body, nearest(body, world.organisms, range), 3, range);
   let distance = Math.min(body.x, SIZE - body.x, body.y, SIZE - body.y);
   let obstacle = closestWall(body, distance);
   for (const [x, y, radius] of world.rocks) {
@@ -50,8 +55,9 @@ function readInputs(world, body) {
       distance = gap;
     }
   }
-  sense(body, obstacle, 6, Math.max(0, distance));
-  input[9] = body.energy / MAX_ENERGY;
+  sense(body, obstacle, 6, range, Math.max(0, distance));
+  input[9] = body.energy / capacity(body.traits);
+  return prey;
 }
 
 function activateHidden(body, learning) {
@@ -92,13 +98,15 @@ function updateTrace(trace) {
 }
 
 export function decide(world, body) {
-  readInputs(world, body);
+  const prey = readInputs(world, body);
   activateHidden(body, world.learning);
   const turn = sampleOutput(world, 0);
   const speed = sampleOutput(world, 1);
   const eat = sampleOutput(world, 2) > 0;
   if (world.learning) updateTrace(body.trace);
-  return { turn, speed, eat, hit: false, dx: 0, dy: 0, food: null };
+  const move = { turn, speed, eat, hit: false, dx: 0, dy: 0, food: null };
+  if (prey) pursue(body, move, prey);
+  return move;
 }
 
 export function learn(body, reward) {

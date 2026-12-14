@@ -24,6 +24,12 @@
       <canvas id="sprites" aria-hidden="true"></canvas>
       <canvas id="life" aria-label="Click an organism or use the left and right arrow keys to select one. Scroll to zoom." tabindex="0"></canvas>
       <button id="overview" hidden>Show full habitat</button>
+      <div id="weather" hidden></div>
+      <div id="extinct" hidden>
+        <h2>Population extinct</h2>
+        <p id="lastStep"></p>
+        <button id="startOver" class="outline">Reset habitat</button>
+      </div>
       <div class="time" role="group" aria-label="Simulation speed">
         <button id="pause" aria-label="Pause" title="Pause (Space)"><svg viewBox="0 0 24 24"><path id="playIcon" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button>
         <span>Speed</span>
@@ -40,6 +46,10 @@
       <section>
         <h2 class="caps">Population</h2>
         <div class="total"><strong id="pop">–</strong> organisms</div>
+        <div class="diets">
+          <span><b id="grazers">–</b> grazers</span>
+          <button id="findPredator" title="Follow a predator"><b id="predators">–</b> predators</button>
+        </div>
         <div class="row">Plants <b id="plants">–</b></div>
         <div class="row">Highest living generation <b id="gen_max">–</b></div>
         <div class="row record">
@@ -90,6 +100,14 @@
           <canvas width="240" height="152" id="portrait"></canvas>
           <div><h2 id="name">Organism</h2><span id="generation">Select an organism in the habitat</span></div>
         </div>
+        <div class="recordControls">
+          <button id="traitsToggle" aria-expanded="false" aria-controls="genetics">Genetic traits</button>
+          <button id="treeToggle" aria-haspopup="dialog">Family tree</button>
+        </div>
+        <div id="genetics" hidden>
+          <table><thead><tr><th>Trait</th><th>Selected</th><th>Average</th></tr></thead><tbody id="comparison"></tbody></table>
+          <p>100% is the baseline. A slower metabolism saves energy and delays reproduction.</p>
+        </div>
         <label>Age <span id="ageText"></span></label>
         <progress id="age" value="0" max="2500"></progress>
         <label>Energy <span id="energyText"></span></label>
@@ -103,6 +121,17 @@
       </section>
     </aside>
   </main>
+
+  <dialog id="tree" aria-labelledby="treeTitle">
+    <div class="row"><h2 id="treeTitle">Family tree</h2><button class="close" id="closeTree" aria-label="Close">×</button></div>
+    <div id="parentNode" class="branches"></div>
+    <div id="treeFocus"></div>
+    <div id="children" class="branches"></div>
+    <div id="treeDates"></div>
+    <table><thead><tr><th>Trait</th><th>Selected</th><th>Parent</th></tr></thead><tbody id="inheritance"></tbody></table>
+    <button id="treeFollow" class="outline">Follow organism</button>
+    <p>Choose a relative to explore its branch. The clock stops here. The tree keeps living organisms and the latest 2,048 deaths.</p>
+  </dialog>
 
   <template id="holder">
     <div class="holder">
@@ -120,14 +149,15 @@
     <form method="dialog">
       <div class="row"><h2 id="helpTitle">How does evolution work?</h2><button aria-label="Close" class="close">×</button></div>
       <h3>What changes over time?</h3>
-      <p>Each offspring inherits one parent's color and decision network, with small variations. Changes in how it turns, moves and eats can help or hurt its chances of reproducing.</p>
+      <p>Offspring inherit a parent's color, decision network, diet and physical traits. Mutations can help or hurt. Larger bodies store more energy but need more food. Speed and wider vision cost energy. Armor reduces damage and slows movement.</p>
       <p>With individual learning on, an organism also adjusts its behavior during its lifetime. Its offspring start with the inherited network and learn for themselves.</p>
       <h3>What does generation measure?</h3>
       <p>Founders start at generation 0. Each birth adds one to the parent's generation. The chart tracks living organisms, so both lines can fall. The record keeps the first organism to reach the highest generation, even after it dies.</p>
       <h3>Can a family die out?</h3>
-      <p>Yes. Organisms eat only plants and share a plant if they eat it at the same time. Starvation and hitting rocks cost health. Each life lasts at most 2,500 steps. If fewer than 10 survive, random newcomers bring the population back to 10.</p>
+      <p>Yes. Grazers share plants. Predators marked with coral chevrons chase grazers and take energy with each bite. Droughts and shortages slow or stop plant growth. Blooms increase it.</p>
+      <p>Starvation, bites and hitting rocks cost health. Each life lasts at most 2,500 steps. By default, newcomers keep at least ten organisms alive. Turn on Allow extinction in Settings to let the last family die out.</p>
       <h3>Does bigger mean more evolved?</h3>
-      <p>No. Size mostly reflects current energy. Selecting an organism also enlarges it. In one run, #274 set the generation 7 record at step 1,462, then ran out of energy by step 1,975.</p>
+      <p>No. Inherited size and current energy both affect appearance. The selected organism also looks larger. Open Genetic traits to compare it with the living population.</p>
       <button class="outline">Done</button>
     </form>
   </dialog>
@@ -156,6 +186,8 @@
       <label for="count">Starting population after reset <output id="countValue"></output></label>
       <input id="count" type="range" min="10" max="400" step="10">
       <label>Individual learning <input type="checkbox" id="learning"></label>
+      <label>Allow extinction <input type="checkbox" id="allowExtinction"></label>
+      <p>This turns off automatic newcomers. If all organisms die, the clock stops and your records stay available.</p>
       <p>At 1×, the simulation runs at <span id="base"></span> steps per second. It pauses when you switch tabs and slows down if your device is busy.</p>
       <details>
         <summary>Simulation statistics</summary>

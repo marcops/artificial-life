@@ -164,3 +164,36 @@ summary {cursor:pointer}
   h1 {font-size:1rem}
   #step {padding:0;border:0}
 }
+
+button:disabled {opacity:.55;cursor:default}
+.diets {display:flex;align-items:center;gap:14px;color:var(--muted);font-size:.88rem;margin:-.45em 0 .65em}
+#grazers {color:var(--mint)}
+#findPredator {padding:4px 6px;gap:4px;font-weight:400}
+#findPredator:before {content:"";width:.48em;height:.48em;border:solid #ff826a;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
+#predators {color:#ff9985}
+#weather {position:absolute;top:14px;right:14px;padding:8px 12px;border:1px solid #977546;background:#271c0bf0;color:#ffca85;border-radius:10px;font-size:.86em;pointer-events:none}
+#weather[data-type=bloom] {background:#05251bed;color:var(--mint);border-color:#47745e}
+#extinct {position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);padding:24px;width:min(90%,345px);background:#091918f5;border:1px solid #65817a;text-align:center;border-radius:16px}
+#extinct p {color:var(--muted);margin:8px 0}
+#genetics,#tree {font-size:.9rem}
+#genetics p,#tree p,#treeDates {color:var(--muted);font-size:.89em}
+#tree {width:min(94vw,540px)}
+#tree table,#genetics table {width:100%;margin-top:12px;border-collapse:collapse;text-align:right}
+#tree :is(th,td),#genetics :is(th,td) {padding:6px 0;border-bottom:1px solid var(--line)}
+:is(th,td):first-child {text-align:left}
+td:nth-child(2) {color:var(--mint);font-weight:600}
+#tree :is(th,small),#genetics th {color:var(--muted);font-weight:500}
+.branches {display:flex;justify-content:center;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto;color:var(--muted)}
+#treeFocus {display:grid;justify-items:center}
+#treeFocus:before,#treeFocus:after {content:"";height:16px;width:1px;background:#65817a}
+.relative {display:flex;align-items:center;gap:7px;text-align:left;border-radius:9px;padding:8px;font-size:.88em;border:1px solid var(--line)}
+.relative canvas {width:52px}
+.relative strong {display:block;color:#faf8ef;font-size:1.08em}
+#treeFocus .relative {background:#12372a;border-color:#65bd90;font-size:1em}
+#treeDates {text-align:center;margin-top:12px}
+#tree p {margin-bottom:0}
+@media (max-width:570px) {
+  #weather {font-size:.73rem;right:6px;top:8px;padding:7px}
+  #overview {font-size:.76rem;left:6px;top:8px}
+  #tree {padding:16px}
+}

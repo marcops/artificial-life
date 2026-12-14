@@ -1,10 +1,12 @@
 import { byId, format } from './dom.js';
 import { paintHolder } from './records.js';
+import { diet, updateGenetics } from './genetics.js';
 import { paintCell } from '../render/sprites.js';
 import { tag } from '../render/target.js';
 import { MAX_AGE } from '../simulation/rules.js';
 
 const statsLabels = {
+  bites: 'Predator bites',
   births: 'Births',
   deaths: 'Deaths',
   respawns: 'Random respawns',
@@ -64,13 +66,18 @@ export function showRecord({ record, recordAlive }, previous) {
   paintHolder(canvas, record);
 }
 
-function portrait(body) {
+function portrait(body, extinct) {
   const ctx = byId('portrait').getContext('2d');
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   if (body) paintCell(ctx, body, 132, 76, 166, -0.46);
+  if (extinct) {
+    byId('name').textContent = 'No survivors';
+    byId('generation').textContent = 'Explore the final family tree';
+    return;
+  }
   byId('name').textContent = body ? 'Organism ' + tag(body.id) : 'Organism died';
   byId('generation').textContent = body
-    ? 'Generation ' + format(body.gen)
+    ? 'Generation ' + format(body.gen) + ' · ' + diet(body.traits)
     : 'Click another organism in the habitat';
 }
 
@@ -89,19 +96,25 @@ function updateMetrics(body, stats) {
     byId(key + 'Text').textContent = body ? format(body[key]) + suffix : '–';
   }
   byId('step').textContent = 'Step ' + format(stats.t);
-  for (const key of ['pop', 'plants', 'gen_max']) byId(key).textContent = format(stats[key]);
+  for (const key of ['pop', 'plants', 'gen_max', 'predators']) {
+    byId(key).textContent = format(stats[key]);
+  }
+  byId('grazers').textContent = format(stats.pop - stats.predators);
+  byId('findPredator').disabled = !stats.predators;
+  byId('follow').disabled = !stats.pop;
   if (byId('settings').open) showExtras(stats);
 }
 
 export function inspect(body, following, frame) {
   const now = performance.now();
-  const changed = selectedId !== body?.id;
+  const changed = selectedId !== body?.id || frame.stats.pop === 0;
   if (changed) {
-    portrait(body);
+    portrait(body, frame.stats.pop === 0);
     selectedId = body?.id;
   }
   updateFollow(body, following);
   if (!changed && !frame.paused && now - lastUpdate < 180) return;
   lastUpdate = now;
+  updateGenetics(body, frame);
   updateMetrics(body, frame.stats);
 }

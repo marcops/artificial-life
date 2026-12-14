@@ -13,10 +13,12 @@ import {
   HISTORY_LIMIT,
 } from '../simulation/rules.js';
 import { PARAMS } from '../simulation/brain.js';
+import { ARCHIVE_LIMIT } from '../simulation/ancestry.js';
+import { TRAITS, MIN_TRAIT, MAX_TRAIT, NEUTRAL, capacity } from '../simulation/traits.js';
 import { EVENT_LIMIT, EVENTS, startTracking } from '../simulation/records.js';
 import { SPEEDS } from '../playback.js';
 
-const format = 'artificial-life/1';
+const format = 'artificial-life/2';
 export const pack = (world) => ({ format, world });
 
 function check(valid) {
@@ -58,19 +60,41 @@ function checkHistory({ history, t }) {
   check(last === t - (t % SAMPLE_INTERVAL));
 }
 
-function checkPopulation({ organisms, nextId, t }) {
-  check(list(organisms, MIN_POP, MAX_POP));
+function checkTraits(body) {
+  check(body.parent === null || integer(body.parent, 1, body.id - 1));
+  check(number(body.traits?.diet, 0, 1));
+  for (const key of TRAITS) check(number(body.traits[key], MIN_TRAIT, MAX_TRAIT));
+}
+
+function checkPopulation({ organisms, nextId, t, allowExtinction, paused }) {
+  check(list(organisms, 0, MAX_POP));
+  check(organisms.length > 0 || (allowExtinction && paused));
   const ids = new Set();
   for (const body of organisms) {
     check(integer(body?.id, 1, nextId - 1) && !ids.has(body.id));
     ids.add(body.id);
     check(point(body) && number(body.angle, 0, TAU) && number(body.hue, 0, 1));
-    check(number(body.energy, 0, MAX_ENERGY) && number(body.health, 0, 100));
+    checkTraits(body);
+    check(number(body.energy, 0, capacity(body.traits)) && number(body.health, 0, 100));
     check(number(body.baseline, -MAX_ENERGY, MAX_ENERGY));
     check(integer(body.age, 0, MAX_AGE - 1) && integer(body.gen, 0, t));
     for (const vector of [body.genome, body.trace, body.learned]) {
       check(list(vector, PARAMS) && vector.every((n) => number(n, -1e8, 1e8)));
     }
+  }
+}
+
+function checkArchive(world) {
+  check(typeof world.allowExtinction === 'boolean' && integer(world.bites));
+  check(list(world.archive, world.organisms.length ? 0 : 1, ARCHIVE_LIMIT));
+  const ids = new Set(world.organisms.map((body) => body.id));
+  for (const node of world.archive) {
+    checkIdentity(node, world);
+    checkTraits(node);
+    check(!ids.has(node.id) && integer(node.founder, 1, node.id));
+    check(integer(node.offspring, 0, MAX_AGE));
+    check(integer(node.born, 0, world.t) && integer(node.died, node.born, world.t));
+    ids.add(node.id);
   }
 }
 
@@ -129,7 +153,7 @@ function checkTracking(world) {
   const { records, timeline, t } = world;
   check(integer(records.since, 0, t));
   for (const key of ['high', 'low']) {
-    check(integer(records[key]?.value, MIN_POP, MAX_POP));
+    check(integer(records[key]?.value, 0, MAX_POP));
     check(integer(records[key].t, records.since, t));
   }
   check(integer(world.organisms.length, records.low.value, records.high.value));
@@ -147,18 +171,31 @@ function checkTracking(world) {
   for (const event of timeline) {
     check(EVENTS.includes(event?.type) && integer(event.t, last, t));
     check(integer(event.value, 1));
-    const hasHolder = ['generation', 'extinct', 'lifespan'].includes(event.type);
+    const hasHolder = ['generation', 'extinct', 'lifespan', 'hunt', 'predator'].includes(event.type);
     check(hasHolder ? integer(event.id, 1, world.nextId - 1) : event.id === null);
     last = event.t;
   }
 }
 
+function upgrade(world) {
+  check(list(world.organisms, MIN_POP, MAX_POP));
+  world.allowExtinction = false;
+  world.archive = [];
+  world.bites = 0;
+  for (const body of world.organisms) {
+    body.parent = null;
+    body.traits = { ...NEUTRAL };
+  }
+}
+
 export function unpack(data) {
-  check(data?.format === format && data.world);
+  check((data?.format === format || data?.format === 'artificial-life/1') && data.world);
   checkSettings(data.world);
+  if (data.format !== format) upgrade(data.world);
   checkTerrain(data.world);
   checkHistory(data.world);
   checkPopulation(data.world);
+  checkArchive(data.world);
   checkRecord(data.world);
   checkTracking(data.world);
   return data.world;

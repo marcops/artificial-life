@@ -6,6 +6,7 @@ import { interpolateFrom, closestToCenter, hitTest } from './positions.js';
 import { clamp } from '../simulation/rules.js';
 import { Camera } from './camera.js';
 import { MAX_FPS } from '../playback.js';
+import { hunter } from '../simulation/traits.js';
 
 const FRAME_MS = 1000 / MAX_FPS;
 const layer = document.getElementById('sprites');
@@ -39,9 +40,12 @@ export function reset(world, onSelect) {
   rocks = world.rocks;
   selected = null;
   bodies.clear();
+  plants = [];
   projection = null;
   resize();
 }
+
+export const selectedId = () => selected;
 
 function resize() {
   width = canvas.clientWidth;
@@ -105,6 +109,20 @@ function animate(now) {
 function drawBody(b) {
   if (gpu) gpu.add(b.px, b.py, b.length, b);
   else paintCell(g, b, b.px, b.py, b.length, b.angle);
+  if (hunter(b.traits)) {
+    g.save();
+    g.translate(b.px, b.py);
+    g.rotate(b.angle);
+    g.beginPath();
+    const r = b.length * 0.5;
+    g.moveTo(r, -r * 0.27);
+    g.lineTo(r * 1.33, 0);
+    g.lineTo(r, r * 0.27);
+    g.lineWidth = clamp(r * 0.12, 1.8, 4);
+    g.strokeStyle = '#ff826a';
+    g.stroke();
+    g.restore();
+  }
 }
 
 function drawPlants(base) {
@@ -125,7 +143,7 @@ function drawOrganisms(target, base) {
   for (const b of bodies.values()) {
     b.px = x + b.x * sx;
     b.py = y + b.y * sy;
-    b.length = base * (0.55 + b.energy * 0.009) * (0.83 + ((b.id * 37) % 41) / 120);
+    b.length = base * (0.55 + b.energy * 0.009) * b.traits.size;
     if (b !== target && b.px > -base && b.py > -base && b.px < width + base && b.py < height + base) {
       drawBody(b);
     }
@@ -139,7 +157,7 @@ function drawOrganisms(target, base) {
 }
 
 function draw() {
-  if (!bodies.size || !width || !height || document.hidden) return;
+  if (!camera || !width || !height || document.hidden) return;
   const target = bodies.get(selected);
   updateView(target);
   const base =
