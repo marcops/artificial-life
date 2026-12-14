@@ -3,6 +3,7 @@ import { inspect, resetInspector, showExtras, showRecord } from './ui/inspector.
 import { bindControls, initializeControls, status, updateControls } from './ui/controls.js';
 import { bindFiles, handleFileMessage } from './ui/files.js';
 import { recordSample, resetChart } from './ui/chart.js';
+import { bindRecords, updateRecords } from './ui/records.js';
 import { BASE_RATE } from './playback.js';
 
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -23,6 +24,7 @@ function initialize(world) {
 function render(next) {
   updateControls(next, frame);
   showRecord(next.stats, frame?.stats);
+  updateRecords(next);
   frame = next;
   recordSample(frame.hist);
   habitat.update(frame, BASE_RATE);
@@ -36,6 +38,7 @@ worker.onmessage = ({ data }) => {
 };
 
 bindFiles(send);
+bindRecords(habitat.locate);
 bindControls({
   send,
   follow: habitat.follow,

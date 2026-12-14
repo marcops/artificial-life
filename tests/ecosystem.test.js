@@ -22,7 +22,10 @@ test('two organisms sharing a plant get half the energy each', () => {
     const before = body.energy;
     metabolize(world, body, moves[index], eaters);
     assert.equal(body.energy, before - 0.09 + PLANT_ENERGY / 2);
+    assert.equal(body.food, 0.5);
   }
+  assert.equal(world.records.food.value, 0.5);
+  assert.equal(world.records.food.id, world.organisms[0].id);
 });
 
 test('each body takes half the displacement from a collision', () => {

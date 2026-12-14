@@ -60,6 +60,8 @@ export function snapshot(world) {
     paused: world.paused,
     speed: world.speed,
     stats: statistics(world),
+    records: world.records,
+    familyCount: Object.keys(world.families).length,
     orgs: world.organisms.map(pose),
     plants,
     hist: world.history.at(-1),

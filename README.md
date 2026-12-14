@@ -4,7 +4,7 @@
 
 The habitat starts with 100 organisms. Each has a small neural network that decides where to turn, how fast to move and when to eat. If you follow one long enough, you might see it lose half its energy in a single step. Look nearby for its offspring.
 
-![Artificial Life showing 100 organisms and the generation 7 record set by organism #274 at step 1,462](images/habitat.webp)
+![The habitat at step 1,975 with the Records panel open. Nine families remain and organism #078 has 61 descendants.](images/habitat.webp)
 
 ## Watching a generation
 
@@ -12,11 +12,21 @@ Click an organism and choose *Follow organism* to follow it. Its size changes wi
 
 *Generation record* shows the first organism to reach the highest generation and the step when it was born. Choose *Follow* beside the record to find it while it's alive. The record stays after it dies. Older saves show *Known peak* when only surviving organisms and chart samples are available.
 
-Open **?** beside *Evolution* to see what offspring inherit. Generation counts births along a family line. Even a record holder can starve. In the screenshot, #274 has reached generation 7 and already used up all its energy.
+Open **?** beside *Evolution* to see what offspring inherit. Generation counts births along a family line. Even a record holder can starve.
 
 At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. An organism needs more than 90 energy units and must be older than 150 steps to reproduce. The chart samples the highest and average generation among living organisms every 50 steps. The highest generation can fall if its last member dies.
 
 Use Space to pause while the habitat has focus. The left and right arrows change the selection. Scroll to zoom and drag to pan. Open *Settings* to adjust mutation strength, toggle individual learning or set the starting population for the next reset.
+
+## Records and timeline
+
+Open *Records* under the population count to see the oldest organism, most offspring, most food collected and most descendants. In the screenshot, #078 had seven children. Counting their children and every generation after them brings the family total to 61. The founder died, but the family kept growing.
+
+Food is measured in plants. Two organisms sharing one plant each get half a point. The first organism to set a record keeps it until another beats it. Choose *Follow* to find a living record holder. The two population counts show the highest and lowest numbers seen at the end of a step, including the starting population.
+
+*Timeline* keeps the latest 32 milestones, including new generations, birth totals and the disappearance of families that had offspring. Select the same panel again to close it.
+
+Both panels survive a reload or a file transfer. When you open a save made before these counters existed, each living organism starts a separate family. The panel shows when tracking began.
 
 ## Saving a world
 

@@ -63,7 +63,25 @@ aside section+section {border-top:1px solid #647572}
 .record strong {display:block}
 #recordPortrait {width:18%;max-width:70px;margin-left:-2%}
 #recordInfo,#recordDied {font-size:.92em;color:var(--muted)}
-#locate {padding:.52em .6em;border:1px solid #47745e;color:var(--mint)}
+#locate,.holder button {padding:.52em .6em;border:1px solid #47745e;color:var(--mint)}
+.recordControls {display:flex;gap:8px;margin-top:10px;font-size:.88rem}
+.recordControls button {flex:1;gap:7px;border:1px solid var(--line);padding:8px 4px}
+.recordControls svg,.holder b,.familyCount b {color:var(--mint)}
+.recordControls button[aria-expanded=true] {border-color:#65bd90;background:#133729;color:var(--mint)}
+#records,#timeline {font-size:.91rem;margin-top:var(--gap)}
+#records h2,#timeline h2 {font-size:1.12rem}
+#records p,#records small,#timeline small {display:block;color:var(--muted);font-size:.9em}
+#records p {margin:.8em 0 0;line-height:1.5}
+.holder,.familyCount {padding:.85em 0;border-bottom:1px solid var(--line)}
+.holder .row+.row {border:0;padding:0}
+.holder canvas {width:18%;max-width:70px;margin-left:-2%}
+.holder .row div {flex:1}
+.extremes {display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:1em;font-size:.92em}
+.extremes strong {display:block;color:var(--mint);font-size:1.48em}
+#events {list-style:none;padding:0 0 0 6px;margin:1em 0 0;max-height:44dvh;overflow:auto}
+#events li {position:relative;padding:0 6px 1em 18px;border-left:1px solid #47745e}
+#events li:before {content:"";position:absolute;left:-4px;top:.35em;width:7px;height:7px;border-radius:50%;background:var(--mint)}
+#events li:last-child {padding-bottom:0}
 .history {flex:1;display:flex;flex-direction:column}
 .historyHeading {display:flex;align-items:center;gap:8px}
 #explain {width:30px;height:30px;border-radius:50%;border:1px solid #6f8883;color:var(--mint);font-weight:600}
