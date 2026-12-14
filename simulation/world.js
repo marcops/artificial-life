@@ -1,4 +1,4 @@
-import { decide } from './brain.js';
+import { decideAll } from './brain.js';
 import { startTracking, milestone, newRuns } from './records.js';
 import { hunt } from './hunting.js';
 import { startEpisode } from './illness.js';
@@ -67,7 +67,7 @@ export function step(world) {
   grow(world, event?.growth);
   startEpisode(world);
   // All organisms sense the same positions before any of them move.
-  const moves = world.organisms.map((body) => decide(world, body));
+  const moves = decideAll(world);
   movePopulation(world, moves, event?.motion);
   hunt(world, moves);
   const eaters = collectFood(world, moves);

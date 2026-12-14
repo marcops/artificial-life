@@ -1,6 +1,9 @@
 import { TAU, bound } from './rules.js';
 import { avoidRocks, nearest } from './terrain.js';
 import { hunter, pace, NEUTRAL } from './traits.js';
+import { GRID_THRESHOLD, Neighborhood } from './neighborhood.js';
+
+const contacts = new Neighborhood(1, 10);
 
 function advance(body, move, rocks, motion) {
   body.angle = (body.angle + 0.35 * move.turn + TAU) % TAU;
@@ -11,23 +14,33 @@ function advance(body, move, rocks, motion) {
 }
 
 // Accumulate displacements before applying them so both bodies share the impact.
+function applyContact(bodies, moves, i, j) {
+  const dx = bodies[i].x - bodies[j].x;
+  const dy = bodies[i].y - bodies[j].y;
+  const squared = dx * dx + dy * dy;
+  if (squared >= 1) return;
+  if (bodies[i].illness) moves[j].exposed = true;
+  if (bodies[j].illness) moves[i].exposed = true;
+  const distance = Math.sqrt(squared);
+  const scale = (0.5 * (1 - distance)) / Math.max(distance, 0.001);
+  moves[i].dx += scale * dx;
+  moves[i].dy += scale * dy;
+  moves[j].dx -= scale * dx;
+  moves[j].dy -= scale * dy;
+}
+
 function collisions(bodies, moves) {
-  for (let i = 0; i < bodies.length; i++) {
-    for (let j = 0; j < i; j++) {
-      const dx = bodies[i].x - bodies[j].x;
-      const dy = bodies[i].y - bodies[j].y;
-      const squared = dx * dx + dy * dy;
-      if (squared >= 1) continue;
-      if (bodies[i].illness) moves[j].exposed = true;
-      if (bodies[j].illness) moves[i].exposed = true;
-      const distance = Math.sqrt(squared);
-      const scale = (0.5 * (1 - distance)) / Math.max(distance, 0.001);
-      moves[i].dx += scale * dx;
-      moves[i].dy += scale * dy;
-      moves[j].dx -= scale * dx;
-      moves[j].dy -= scale * dy;
+  if (bodies.length < GRID_THRESHOLD) {
+    for (let i = 0; i < bodies.length; i++) {
+      for (let j = 0; j < i; j++) applyContact(bodies, moves, i, j);
     }
+    return;
   }
+  for (let i = 0; i < bodies.length; i++) {
+    for (const j of contacts.around(bodies[i])) applyContact(bodies, moves, i, j);
+    contacts.add(bodies[i], i);
+  }
+  contacts.clear();
 }
 
 export function movePopulation({ organisms, rocks }, moves, motion = 1) {

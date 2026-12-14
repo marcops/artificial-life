@@ -75,7 +75,8 @@ export function updateControls(frame, previous) {
   ) {
     showSettings(stats);
   }
-  if (speed !== previous?.speed || paused !== previous?.paused) {
+  // Resuming a hidden tab or the family tree sends the same step again.
+  if (speed !== previous?.speed || paused !== previous?.paused || stats.t === previous?.stats.t) {
     showPlayback(frame);
     sample = { now, step: stats.t };
   }

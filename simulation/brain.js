@@ -1,5 +1,6 @@
 import { PLANT_ENERGY, SIZE, clamp } from './rules.js';
-import { hunter, capacity } from './traits.js';
+import { hunter, capacity, MAX_TRAIT } from './traits.js';
+import { GRID_THRESHOLD, Neighborhood } from './neighborhood.js';
 import { huntingTarget, pursue } from './hunting.js';
 import { nearest } from './terrain.js';
 import { gaussian } from './random.js';
@@ -20,6 +21,7 @@ const input = new Float64Array(INPUTS);
 const hidden = new Float64Array(HIDDEN);
 const weights = new Float64Array(PARAMS);
 const delta = new Float64Array(OUTPUTS);
+const vision = new Neighborhood(RANGE * MAX_TRAIT, 20);
 
 function sense(body, target, offset, range, distance) {
   if (!target || distance >= range) {
@@ -40,16 +42,19 @@ function closestWall({ x, y }, distance) {
   return { x, y: distance === y ? 0 : SIZE };
 }
 
-function readInputs(world, body) {
+function readInputs(world, body, neighbors) {
   const range = RANGE * body.traits.vision;
   const plant = hunter(body.traits) ? null : nearest(body, world.plants, range);
-  const prey = huntingTarget(body, world.organisms, plant, range);
+  const prey = huntingTarget(body, neighbors, plant, range);
   sense(body, prey ?? plant, 0, range);
-  sense(body, nearest(body, world.organisms, range), 3, range);
-  let distance = Math.min(body.x, SIZE - body.x, body.y, SIZE - body.y);
+  sense(body, nearest(body, neighbors, range), 3, range);
+  let distance = Math.min(range, body.x, SIZE - body.x, body.y, SIZE - body.y);
   let obstacle = closestWall(body, distance);
   for (const [x, y, radius] of world.rocks) {
-    const gap = Math.hypot(x - body.x, y - body.y) - radius;
+    const dx = x - body.x;
+    const dy = y - body.y;
+    if (Math.abs(dx) > distance + radius || Math.abs(dy) > distance + radius) continue;
+    const gap = Math.hypot(dx, dy) - radius;
     if (gap < distance) {
       obstacle = { x, y };
       distance = gap;
@@ -97,8 +102,8 @@ function updateTrace(trace) {
   }
 }
 
-export function decide(world, body) {
-  const prey = readInputs(world, body);
+function decide(world, body, neighbors) {
+  const prey = readInputs(world, body, neighbors);
   activateHidden(body, world.learning);
   const turn = sampleOutput(world, 0);
   const speed = sampleOutput(world, 1);
@@ -107,6 +112,15 @@ export function decide(world, body) {
   const move = { turn, speed, eat, hit: false, dx: 0, dy: 0, food: null };
   if (prey) pursue(body, move, prey);
   return move;
+}
+
+export function decideAll(world) {
+  const bodies = world.organisms;
+  if (bodies.length < GRID_THRESHOLD) return bodies.map((body) => decide(world, body, bodies));
+  for (const body of bodies) vision.add(body, body);
+  const moves = bodies.map((body) => decide(world, body, vision.around(body)));
+  vision.clear();
+  return moves;
 }
 
 export function learn(body, reward) {
