@@ -1,0 +1,79 @@
+import { MAX_AGE } from './rules.js';
+
+export const EVENT_LIMIT = 32;
+export const EVENTS = ['start', 'resume', 'generation', 'births', 'extinct', 'lifespan', 'newcomers'];
+
+function milestone(world, type, value, id = null) {
+  world.timeline.push({ type, t: world.t, value, id });
+  if (world.timeline.length > EVENT_LIMIT) world.timeline.shift();
+}
+
+function identity({ id, hue, gen }) {
+  return { id, hue, gen };
+}
+
+function improve(world, key, body, value) {
+  if (value <= (world.records[key]?.value ?? 0)) return;
+  world.records[key] = { ...identity(body), value, t: world.t };
+}
+
+export function startTracking(world) {
+  const size = world.organisms.length || world.count;
+  const initial = { value: size, t: world.t };
+  world.records = { since: world.t, high: initial, low: initial };
+  world.families = {};
+  world.timeline = [];
+  milestone(world, world.t ? 'resume' : 'start', size);
+  for (const body of world.organisms) {
+    register(world, body);
+    improve(world, 'oldest', body, body.age);
+  }
+}
+
+export function register(world, body, parent) {
+  body.offspring = 0;
+  body.food = 0;
+  body.founder = parent?.founder ?? body.id;
+  if (!parent) {
+    world.families[body.id] = { ...identity(body), living: 1, descendants: 0 };
+    return;
+  }
+  const family = world.families[body.founder];
+  family.living++;
+  improve(world, 'family', family, ++family.descendants);
+  improve(world, 'offspring', parent, ++parent.offspring);
+  world.births++;
+  if (world.births === 100 || world.births % 1000 === 0) milestone(world, 'births', world.births);
+  if (body.gen > (world.record?.gen ?? 0)) {
+    world.record = { ...identity(body), t: world.t };
+    milestone(world, 'generation', body.gen, body.id);
+  }
+}
+
+export function trackLife(world, body, food) {
+  if (food) {
+    body.food += food;
+    improve(world, 'food', body, body.food);
+  }
+  if (body.age <= (world.records.oldest?.value ?? 0)) return;
+  improve(world, 'oldest', body, body.age);
+  if (body.age === MAX_AGE) milestone(world, 'lifespan', MAX_AGE, body.id);
+}
+
+export function survives(world, body) {
+  if (body.health > 0 && body.age < MAX_AGE) return true;
+  const family = world.families[body.founder];
+  if (--family.living === 0) {
+    if (family.descendants) milestone(world, 'extinct', family.descendants, family.id);
+    delete world.families[body.founder];
+  }
+  return false;
+}
+
+export function trackPopulation(world, newcomers) {
+  const { records, t } = world;
+  const value = world.organisms.length;
+  if (value > records.high.value) records.high = { value, t };
+  if (value < records.low.value) records.low = { value, t };
+  if (newcomers) milestone(world, 'newcomers', newcomers);
+}

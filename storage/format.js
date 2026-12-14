@@ -13,6 +13,7 @@ import {
   HISTORY_LIMIT,
 } from '../simulation/rules.js';
 import { PARAMS } from '../simulation/brain.js';
+import { EVENT_LIMIT, EVENTS, startTracking } from '../simulation/records.js';
 import { SPEEDS } from '../playback.js';
 
 const format = 'artificial-life/1';
@@ -101,6 +102,57 @@ function checkRecord(world) {
   if (body) check(body.gen === record.gen && body.hue === record.hue && t - body.age === record.t);
 }
 
+function checkIdentity(item, world) {
+  check(integer(item?.id, 1, world.nextId - 1));
+  check(integer(item.gen, 0, world.t) && number(item.hue, 0, 1));
+}
+
+function checkFamilies(world) {
+  check(world.families && typeof world.families === 'object' && !Array.isArray(world.families));
+  const living = new Map();
+  for (const body of world.organisms) {
+    check(integer(body.founder, 1, body.id));
+    check(integer(body.offspring, 0, MAX_AGE) && number(body.food, 0, MAX_AGE));
+    living.set(body.founder, (living.get(body.founder) ?? 0) + 1);
+  }
+  check(Object.keys(world.families).length === living.size);
+  for (const [id, count] of living) {
+    const family = world.families[id];
+    checkIdentity(family, world);
+    check(family.id === id && family.living === count);
+    check(integer(family.descendants, count - 1, world.births));
+  }
+}
+
+function checkTracking(world) {
+  if (world.records === undefined) startTracking(world);
+  const { records, timeline, t } = world;
+  check(integer(records.since, 0, t));
+  for (const key of ['high', 'low']) {
+    check(integer(records[key]?.value, MIN_POP, MAX_POP));
+    check(integer(records[key].t, records.since, t));
+  }
+  check(integer(world.organisms.length, records.low.value, records.high.value));
+  for (const key of ['oldest', 'offspring', 'food', 'family']) {
+    const item = records[key];
+    if (item === undefined) continue;
+    checkIdentity(item, world);
+    check(integer(item.t, records.since, t));
+    if (key === 'food') check(number(item.value, 0, MAX_AGE));
+    else check(integer(item.value, 1, key === 'family' ? world.births : MAX_AGE));
+  }
+  checkFamilies(world);
+  check(list(timeline, 1, EVENT_LIMIT));
+  let last = records.since;
+  for (const event of timeline) {
+    check(EVENTS.includes(event?.type) && integer(event.t, last, t));
+    check(integer(event.value, 1));
+    const hasHolder = ['generation', 'extinct', 'lifespan'].includes(event.type);
+    check(hasHolder ? integer(event.id, 1, world.nextId - 1) : event.id === null);
+    last = event.t;
+  }
+}
+
 export function unpack(data) {
   check(data?.format === format && data.world);
   checkSettings(data.world);
@@ -108,5 +160,6 @@ export function unpack(data) {
   checkHistory(data.world);
   checkPopulation(data.world);
   checkRecord(data.world);
+  checkTracking(data.world);
   return data.world;
 }

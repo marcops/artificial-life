@@ -1,4 +1,5 @@
 import { byId, format } from './dom.js';
+import { paintHolder } from './records.js';
 import { paintCell } from '../render/sprites.js';
 import { tag } from '../render/target.js';
 import { MAX_AGE } from '../simulation/rules.js';
@@ -60,9 +61,7 @@ export function showRecord({ record, recordAlive }, previous) {
   }
   info.textContent = tag(record.id) + ' · Born at step ' + format(record.t);
   byId('locate').setAttribute('aria-label', 'Follow organism ' + tag(record.id));
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  paintCell(ctx, { id: record.id, hue: record.hue * 360 }, 81, 48, 96, -0.46);
+  paintHolder(canvas, record);
 }
 
 function portrait(body) {

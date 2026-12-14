@@ -6,7 +6,7 @@ import { pack, unpack } from './storage/format.js';
 import { SPEEDS, frameTiming, nextDelay } from './playback.js';
 
 const SAVE_INTERVAL_MS = 5000;
-let world, database, timer;
+let world, database, timer, lastEvent;
 let saveProtected = false;
 let credit = 0,
   visible = false,
@@ -29,6 +29,7 @@ async function save(replace = false) {
 
 function initialize(next) {
   world = next;
+  lastEvent = null;
   credit = 0;
   postMessage({
     type: 'init',
@@ -59,13 +60,22 @@ function advance(timing, start) {
   }
 }
 
+function sendFrame() {
+  const frame = snapshot(world);
+  if (lastEvent !== world.timeline.at(-1)) {
+    lastEvent = world.timeline.at(-1);
+    frame.timeline = world.timeline;
+  }
+  postMessage(frame);
+}
+
 function tick(running = false) {
   clearTimeout(timer);
   if (!visible) return;
   const start = performance.now();
   const timing = frameTiming(world.speed, credit);
   if (running && !world.paused) advance(timing, start);
-  postMessage(snapshot(world));
+  sendFrame();
   if (database && !saveProtected && start - savedAt >= SAVE_INTERVAL_MS) save();
   if (!world.paused) {
     timer = setTimeout(() => tick(true), nextDelay(timing, performance.now() - start));

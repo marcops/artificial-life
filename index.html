@@ -51,6 +51,31 @@
           <button id="locate" hidden>Follow</button>
           <span id="recordDied" hidden>Died</span>
         </div>
+        <div class="recordControls">
+          <button id="recordsToggle" aria-expanded="false" aria-controls="records">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v5c0 5-3 8-6 8S6 13 6 8zM6 5H2c0 5 2 7 5 7m11-7h4c0 5-2 7-5 7m-5 4v5m-5 0h10"/></svg>
+            Records
+          </button>
+          <button id="timelineToggle" aria-expanded="false" aria-controls="timeline">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></svg>
+            Timeline
+          </button>
+        </div>
+        <div id="records" hidden>
+          <h2>Evolution records</h2>
+          <p id="trackingSince" hidden></p>
+          <div id="holders"></div>
+          <div class="row familyCount">Living families <b id="families"></b></div>
+          <div class="extremes">
+            <div>Largest population<strong id="high"></strong><small id="highStep"></small></div>
+            <div>Smallest population<strong id="low"></strong><small id="lowStep"></small></div>
+          </div>
+          <p>Food counts each organism's share of the plants it ate. Family totals include every generation of descendants.</p>
+        </div>
+        <div id="timeline" hidden>
+          <h2>Evolution timeline</h2>
+          <ol id="events"></ol>
+        </div>
       </section>
       <section class="history">
         <div class="historyHeading">
@@ -78,6 +103,18 @@
       </section>
     </aside>
   </main>
+
+  <template id="holder">
+    <div class="holder">
+      <div class="row"><strong></strong><b></b></div>
+      <div class="row">
+        <canvas width="144" height="96" aria-hidden="true"></canvas>
+        <div><span></span><small></small></div>
+        <button>Follow</button>
+        <small>Died</small>
+      </div>
+    </div>
+  </template>
 
   <dialog id="evolutionHelp" aria-labelledby="helpTitle">
     <form method="dialog">

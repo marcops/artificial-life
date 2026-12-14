@@ -1,4 +1,5 @@
 import { decide } from './brain.js';
+import { startTracking } from './records.js';
 import { populateTerrain, grow } from './terrain.js';
 import { spawn, metabolize, updatePopulation } from './population.js';
 import { movePopulation, collectFood } from './movement.js';
@@ -36,6 +37,7 @@ export function createWorld(seed = 1, count = 100) {
     history: [{ t: 0, gen: 0, gen_max: 0 }],
   };
   populateTerrain(world);
+  startTracking(world);
   for (let i = 0; i < count; i++) spawn(world);
   return world;
 }

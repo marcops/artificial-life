@@ -1,6 +1,7 @@
 import { PARAMS, learn } from './brain.js';
 import { gaussian, uniform } from './random.js';
 import { avoidRocks } from './terrain.js';
+import { register, survives, trackLife, trackPopulation } from './records.js';
 import {
   TAU,
   MIN_POP,
@@ -38,9 +39,7 @@ export function spawn(world, parent) {
     baseline: 0,
   };
   if (!parent) avoidRocks(body, world.rocks);
-  if (body.gen > (world.record?.gen ?? 0)) {
-    world.record = { id: body.id, gen: body.gen, t: world.t, hue: body.hue };
-  }
+  register(world, body, parent);
   world.organisms.push(body);
 }
 
@@ -55,12 +54,13 @@ export function metabolize(world, body, move, eaters) {
   const recovery = body.energy > 30 ? 0.1 : 0;
   body.health = Math.min(100, body.health - starvation - (move.hit ? 2 : 0) + recovery);
   body.age++;
+  trackLife(world, body, gain / PLANT_ENERGY);
   if (world.learning) learn(body, body.energy - before);
 }
 
 export function updatePopulation(world) {
   const previous = world.organisms;
-  world.organisms = previous.filter((body) => body.health > 0 && body.age < MAX_AGE);
+  world.organisms = previous.filter((body) => survives(world, body));
   world.deaths += previous.length - world.organisms.length;
   const survivors = world.organisms.length;
   for (let i = 0; i < survivors && world.organisms.length < MAX_POP; i++) {
@@ -68,10 +68,11 @@ export function updatePopulation(world) {
     if (parent.energy <= 90 || parent.age <= MIN_AGE) continue;
     spawn(world, parent);
     parent.energy *= 0.5;
-    world.births++;
   }
+  const newcomers = Math.max(0, MIN_POP - world.organisms.length);
   while (world.organisms.length < MIN_POP) {
     spawn(world);
     world.respawns++;
   }
+  trackPopulation(world, newcomers);
 }
