@@ -4,11 +4,17 @@
 
 The habitat starts with 100 organisms. Each has a small neural network that decides where to turn, how fast to move and when to eat. If you follow one long enough, you might see it lose half its energy in a single step. Look nearby for its offspring.
 
-![A drought at step 715. The habitat has 81 grazers and 19 predators. Organism #173 reached generation 4 at step 604.](images/habitat.webp)
+![A drought at step 626. The habitat has 72 grazers, 13 omnivores and 15 predators. Organism #145 reached generation 3 at step 453.](images/habitat.webp)
 
 ## Watching a generation
 
-Click an organism and choose *Follow organism* to follow it. A coral chevron marks each predator. Select the predator count in the sidebar to follow one. Grazers eat plants, while predators chase grazers and take energy with each bite.
+Click an organism and choose *Follow organism*. Select a diet count under *Population* to follow a member of that group. Select the same count again to cycle through the group.
+
+| Diet | Marking | Food |
+| --- | --- | --- |
+| Grazer | None | Plants |
+| Omnivore | Gold diamond | Plants and grazers. Omnivores hunt when no plants are in sight or energy drops below 40% of capacity. |
+| Predator | Coral chevron | Grazers and omnivores |
 
 *Generation record* shows the first organism to reach the highest generation and the step when it was born. Choose *Follow* beside the record to find it while it's alive. The record stays after it dies. Older saves show *Known peak* when only surviving organisms and chart samples are available.
 
@@ -29,14 +35,25 @@ Select an organism and open *Genetic traits* to compare it with the living popul
 | Vision | A wider range reveals food and obstacles sooner and costs energy. |
 | Armor | More armor reduces damage from rocks and bites and slows movement. |
 | Metabolism | A slower metabolism conserves energy and delays reproduction. |
+| Resistance | Higher resistance makes illness less likely, shorter and less costly. |
 
 Offspring inherit these traits and their parent's diet. Changing *Mutation strength* affects how much they can differ. At zero, physical traits and diet pass on unchanged.
 
 Open *Family tree* to compare the selected organism with its parent. Choose a parent or child to move through a branch. Choose *Follow organism* to return to a living relative in the habitat. The clock stops while the tree is open. The tree keeps all living organisms and the most recent 2,048 deaths.
 
-## Seasons and extinction
+## Weather, illness and extinction
 
-Each 4,000-step cycle brings a drought at step 600, a plant bloom at 1,700 and a food shortage at 3,000. Drought reduces the chance of new plant growth by 85% for 350 steps. A bloom raises it by 90% for 400 steps. During a shortage, existing plants remain edible but no new plants grow for 200 steps.
+The simulation uses a 4,000-step cycle. Water is normally 22 °C. Watch the countdown in the habitat to see how long the current event will last.
+
+| Start | Event | Duration | Effect |
+| ---: | --- | ---: | --- |
+| 600 | Drought | 350 steps | Plant growth slows by 85%. |
+| 1,100 | Cold snap | 250 steps | At 8 °C, organisms move 32% slower and plant growth slows by 40%. |
+| 1,700 | Bloom | 400 steps | Plant growth increases by 90%. |
+| 2,350 | Heat wave | 300 steps | At 38 °C, organisms spend 45% more energy and plant growth slows by 45%. |
+| 3,000 | Food shortage | 200 steps | Existing plants remain edible, but no new plants grow. |
+
+A purple ring marks an ill organism. Select *Ill* in the sidebar to follow one and see the remaining time. Illness can spread when organisms touch. Offspring start healthy and inherit their parent's resistance with possible mutations.
 
 By default, newcomers bring the population back to ten when it falls below that number. Turn on *Settings → Allow extinction* to stop new arrivals. If the last organism dies, the simulation stops and saves the final world. You can still browse the tree, review records and download a copy before resetting.
 
@@ -48,6 +65,8 @@ Food is measured in plants. Two organisms sharing one plant each get half a poin
 
 *Timeline* keeps the latest 32 milestones, including new generations, birth totals and the disappearance of families that had offspring. Select the same panel again to close it.
 
+The table in *Records* tracks how many consecutive steps each diet has been present. If the last omnivore dies, its group's current count returns to zero. The longest run stays on record even if a later mutation brings omnivores back.
+
 Both panels survive a reload or a file transfer. When you open a save made before these counters existed, each living organism starts a separate family. The panel shows when tracking began.
 
 ## Saving a world
@@ -58,11 +77,11 @@ If two tabs are open, the first one to save keeps control of the autosave. The o
 
 To move a world to another device, open *Save* and choose *Download world*. On the other device, choose *Save* then *Load world* and select the JSON file. Loading replaces the current save and opens the world paused. The file includes the neural networks, learned adjustments, traits, family history, plants, rocks and random generator state.
 
-Older saves open with baseline traits and a grazer diet. Mutations can produce predators in later generations. Earlier parent links are unavailable. Download a copy before upgrading if you want to keep the original file.
+Saves from before genetics start with baseline traits and a grazer diet. Earlier parent links are unavailable. Saves that already have genetics keep their traits and family history. The new diet categories can classify some former grazers as omnivores. Resistance starts at 100% and group survival records start when the older save loads.
 
 ## How organisms learn
 
-Plants grow mostly in five patches with different seasons. Grazers that eat the same plant at the same time share its energy. A predator can bite once every 24 steps and receives 75% of the energy it takes. Ordinary contact pushes organisms apart without injury. Starvation, bites and collisions with rocks cost health.
+Plants grow mostly in five patches with different seasons. Organisms that eat the same plant at the same time share its energy. Hunters can bite once every 24 steps and receive 75% of the energy they take. An omnivore cannot bite and eat a plant on the same step. Starvation, illness, bites and collisions with rocks cost health.
 
 Organisms die when their health runs out or they reach 2,500 steps. A family can die out completely.
 

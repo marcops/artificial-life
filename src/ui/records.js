@@ -1,6 +1,7 @@
 import { byId, format } from './dom.js';
 import { paintCell } from '../render/sprites.js';
 import { tag } from '../render/target.js';
+import { DIETS } from '../simulation/traits.js';
 
 const labels = {
   oldest: 'Oldest organism',
@@ -77,7 +78,20 @@ function updateText(id, text) {
   if (node.textContent !== text) node.textContent = text;
 }
 
+function showRuns() {
+  const table = byId('dietRuns');
+  for (const [i, group] of DIETS.entries()) {
+    const run = current.runs[group];
+    const row = table.rows[i] ?? table.insertRow();
+    [group, format(run.current), format(run.best)].forEach((value, j) => {
+      const cell = row.cells[j] ?? row.insertCell();
+      if (cell.textContent !== value) cell.textContent = value;
+    });
+  }
+}
+
 function showHolders() {
+  showRuns();
   const { records } = current;
   const note = byId('trackingSince');
   if (note.hidden !== !records.since) note.hidden = !records.since;
@@ -102,7 +116,14 @@ const descriptions = {
   lifespan: (n, id) => tag(id) + ' lived the full ' + n + ' steps',
   newcomers: (n) => n + (n === '1' ? ' newcomer joined' : ' newcomers joined'),
   hunt: (_, id, prey) => tag(id) + ' took the first bite from ' + tag(prey),
-  predator: (n, id) => 'Predator ' + tag(id) + ' was born to a grazer',
+  predator: (_, id, parent) => 'Predator ' + tag(id) + ' was born to ' + tag(parent),
+  omnivore: (_, id, parent) => 'Omnivore ' + tag(id) + ' was born to ' + tag(parent),
+  grazerGone: (n) => 'Grazers disappeared after ' + n + ' steps',
+  omnivoreGone: (n) => 'Omnivores disappeared after ' + n + ' steps',
+  predatorGone: (n) => 'Predators disappeared after ' + n + ' steps',
+  cold: (n) => 'A cold snap slowed movement for ' + n + ' steps',
+  heat: (n) => 'A heat wave raised energy use for ' + n + ' steps',
+  illness: (_, id) => 'Illness appeared in ' + tag(id),
   drought: (n) => 'Drought slowed plant growth for ' + n + ' steps',
   bloom: (n) => 'Plant bloom began for ' + n + ' steps',
   shortage: (n) => 'Plant growth stopped for ' + n + ' steps',

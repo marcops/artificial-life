@@ -1,5 +1,5 @@
 import { byId, format } from './dom.js';
-import { TRAITS, hunter } from '../simulation/traits.js';
+import { TRAITS, diet } from '../simulation/traits.js';
 import { tag } from '../render/target.js';
 import { paintHolder } from './records.js';
 
@@ -7,7 +7,6 @@ const tree = byId('tree');
 let selected, population, relatives, focus;
 const label = (key) => key[0].toUpperCase() + key.slice(1);
 const percent = (value) => Math.round(value * 100) + '%';
-export const diet = (traits) => (hunter(traits) ? 'Predator' : 'Grazer');
 
 function fillTable(id, traits, reference) {
   const table = byId(id);
@@ -86,7 +85,21 @@ export function showTree(data) {
   tree.showModal();
 }
 
+function bindGroups(locate, selectedId) {
+  for (const group of ['Grazer', 'Omnivore', 'Predator', 'Ill']) {
+    byId('find' + group).onclick = () => {
+      const members = population?.filter((row) =>
+        group === 'Ill' ? row[10] > 0 : diet(row[9]) === group,
+      );
+      if (!members?.length) return;
+      const index = members.findIndex(([id]) => id === selectedId());
+      locate(members[(index + 1) % members.length][0]);
+    };
+  }
+}
+
 export function bindGenetics(send, locate, selectedId) {
+  bindGroups(locate, selectedId);
   byId('traitsToggle').onclick = () => {
     const panel = byId('genetics');
     panel.hidden = !panel.hidden;
@@ -102,9 +115,5 @@ export function bindGenetics(send, locate, selectedId) {
   tree.onclose = () => {
     relatives = focus = null;
     send('tree', null);
-  };
-  byId('findPredator').onclick = () => {
-    const predator = population?.find((row) => hunter(row[9]));
-    if (predator) locate(predator[0]);
   };
 }

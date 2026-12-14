@@ -52,7 +52,13 @@ function showWeather({ climate, stats }) {
   const weather = byId('weather');
   weather.hidden = !climate || !stats.pop;
   if (weather.hidden) return;
-  const names = { drought: 'Drought', bloom: 'Plant bloom', shortage: 'Food shortage' };
+  const names = {
+    drought: 'Drought',
+    bloom: 'Plant bloom',
+    shortage: 'Food shortage',
+    cold: 'Cold snap',
+    heat: 'Heat wave',
+  };
   const left = climate.start + climate.duration - (stats.t % CYCLE);
   weather.dataset.type = climate.type;
   weather.textContent = names[climate.type] + ' · ' + format(left) + ' steps left';

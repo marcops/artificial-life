@@ -1,12 +1,15 @@
 import { byId, format } from './dom.js';
 import { paintHolder } from './records.js';
-import { diet, updateGenetics } from './genetics.js';
+import { updateGenetics } from './genetics.js';
+import { diet } from '../simulation/traits.js';
+import { TEMPERATURE } from '../simulation/climate.js';
 import { paintCell } from '../render/sprites.js';
 import { tag } from '../render/target.js';
 import { MAX_AGE } from '../simulation/rules.js';
 
 const statsLabels = {
-  bites: 'Predator bites',
+  bites: 'Bites',
+  cases: 'Illness cases',
   births: 'Births',
   deaths: 'Deaths',
   respawns: 'Random respawns',
@@ -89,6 +92,18 @@ function updateFollow(body, following) {
   if (label.textContent !== action) label.textContent = action;
 }
 
+function showConditions(body, { stats, climate }) {
+  const grazers = stats.pop - stats.predators - stats.omnivores;
+  byId('temperature').textContent = (climate?.temperature ?? TEMPERATURE) + ' °C';
+  byId('grazers').textContent = format(grazers);
+  byId('findGrazer').disabled = !grazers;
+  byId('findOmnivore').disabled = !stats.omnivores;
+  byId('findPredator').disabled = !stats.predators;
+  byId('findIll').disabled = !stats.ill;
+  byId('illnessStatus').hidden = !body?.illness;
+  if (body?.illness) byId('illnessStatus').textContent = 'Ill · ' + format(body.illness) + ' steps left';
+}
+
 function updateMetrics(body, stats) {
   for (const key of ['age', 'energy', 'health']) {
     byId(key).value = body?.[key] ?? 0;
@@ -96,11 +111,9 @@ function updateMetrics(body, stats) {
     byId(key + 'Text').textContent = body ? format(body[key]) + suffix : '–';
   }
   byId('step').textContent = 'Step ' + format(stats.t);
-  for (const key of ['pop', 'plants', 'gen_max', 'predators']) {
+  for (const key of ['pop', 'plants', 'gen_max', 'predators', 'omnivores', 'ill']) {
     byId(key).textContent = format(stats[key]);
   }
-  byId('grazers').textContent = format(stats.pop - stats.predators);
-  byId('findPredator').disabled = !stats.predators;
   byId('follow').disabled = !stats.pop;
   if (byId('settings').open) showExtras(stats);
 }
@@ -116,5 +129,6 @@ export function inspect(body, following, frame) {
   if (!changed && !frame.paused && now - lastUpdate < 180) return;
   lastUpdate = now;
   updateGenetics(body, frame);
+  showConditions(body, frame);
   updateMetrics(body, frame.stats);
 }

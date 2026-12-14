@@ -47,8 +47,13 @@
         <h2 class="caps">Population</h2>
         <div class="total"><strong id="pop">–</strong> organisms</div>
         <div class="diets">
-          <span><b id="grazers">–</b> grazers</span>
-          <button id="findPredator" title="Follow a predator"><b id="predators">–</b> predators</button>
+          <button id="findGrazer" title="Follow a grazer"><b id="grazers">–</b> Grazers</button>
+          <button id="findOmnivore" title="Follow an omnivore"><b id="omnivores">–</b> Omnivores</button>
+          <button id="findPredator" title="Follow a predator"><b id="predators">–</b> Predators</button>
+        </div>
+        <div class="conditions">
+          <span>Water <b id="temperature">–</b></span>
+          <button id="findIll" title="Follow an ill organism">Ill <b id="ill">–</b></button>
         </div>
         <div class="row">Plants <b id="plants">–</b></div>
         <div class="row">Highest living generation <b id="gen_max">–</b></div>
@@ -80,6 +85,11 @@
             <div>Largest population<strong id="high"></strong><small id="highStep"></small></div>
             <div>Smallest population<strong id="low"></strong><small id="lowStep"></small></div>
           </div>
+          <table class="runs">
+            <caption>Consecutive steps in the habitat</caption>
+            <thead><tr><th>Diet</th><th>Current</th><th>Longest</th></tr></thead>
+            <tbody id="dietRuns"></tbody>
+          </table>
           <p>Food counts each organism's share of the plants it ate. Family totals include every generation of descendants.</p>
         </div>
         <div id="timeline" hidden>
@@ -100,13 +110,14 @@
           <canvas width="240" height="152" id="portrait"></canvas>
           <div><h2 id="name">Organism</h2><span id="generation">Select an organism in the habitat</span></div>
         </div>
+        <div id="illnessStatus" hidden></div>
         <div class="recordControls">
           <button id="traitsToggle" aria-expanded="false" aria-controls="genetics">Genetic traits</button>
           <button id="treeToggle" aria-haspopup="dialog">Family tree</button>
         </div>
         <div id="genetics" hidden>
           <table><thead><tr><th>Trait</th><th>Selected</th><th>Average</th></tr></thead><tbody id="comparison"></tbody></table>
-          <p>100% is the baseline. A slower metabolism saves energy and delays reproduction.</p>
+          <p>100% is the baseline. A slower metabolism saves energy and delays reproduction. Resistance reduces the effects of illness.</p>
         </div>
         <label>Age <span id="ageText"></span></label>
         <progress id="age" value="0" max="2500"></progress>
@@ -153,8 +164,11 @@
       <p>With individual learning on, an organism also adjusts its behavior during its lifetime. Its offspring start with the inherited network and learn for themselves.</p>
       <h3>What does generation measure?</h3>
       <p>Founders start at generation 0. Each birth adds one to the parent's generation. The chart tracks living organisms, so both lines can fall. The record keeps the first organism to reach the highest generation, even after it dies.</p>
+      <h3>What do the markings mean?</h3>
+      <p>Grazers eat plants. Predators with coral chevrons hunt for food. Omnivores with gold diamonds eat plants and hunt grazers when hungry or when no plants are in sight. Select a count in Population to follow a member of that group.</p>
+      <p>A purple ring marks an ill organism. Illness can spread on contact. Offspring inherit resistance and start healthy.</p>
       <h3>Can a family die out?</h3>
-      <p>Yes. Grazers share plants. Predators marked with coral chevrons chase grazers and take energy with each bite. Droughts and shortages slow or stop plant growth. Blooms increase it.</p>
+      <p>Yes. Droughts and shortages slow or stop plant growth. Blooms increase it. Cold snaps slow movement, and heat waves increase energy use.</p>
       <p>Starvation, bites and hitting rocks cost health. Each life lasts at most 2,500 steps. By default, newcomers keep at least ten organisms alive. Turn on Allow extinction in Settings to let the last family die out.</p>
       <h3>Does bigger mean more evolved?</h3>
       <p>No. Inherited size and current energy both affect appearance. The selected organism also looks larger. Open Genetic traits to compare it with the living population.</p>

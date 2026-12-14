@@ -1,6 +1,7 @@
 import { decide } from './brain.js';
-import { startTracking, milestone } from './records.js';
+import { startTracking, milestone, newRuns } from './records.js';
 import { hunt } from './hunting.js';
+import { startEpisode } from './illness.js';
 import { climate, CYCLE } from './climate.js';
 import { populateTerrain, grow } from './terrain.js';
 import { spawn, metabolize, updatePopulation } from './population.js';
@@ -21,6 +22,8 @@ function initialState(seed, count) {
     deaths: 0,
     respawns: 0,
     bites: 0,
+    cases: 0,
+    runs: newRuns(),
     allowExtinction: false,
     archive: [],
     eaten: 0,
@@ -62,12 +65,13 @@ export function step(world) {
   const event = climate(world.t);
   if (event && world.t % CYCLE === event.start) milestone(world, event.type, event.duration);
   grow(world, event?.growth);
+  startEpisode(world);
   // All organisms sense the same positions before any of them move.
   const moves = world.organisms.map((body) => decide(world, body));
-  movePopulation(world, moves);
+  movePopulation(world, moves, event?.motion);
   hunt(world, moves);
   const eaters = collectFood(world, moves);
-  world.organisms.forEach((body, i) => metabolize(world, body, moves[i], eaters));
+  world.organisms.forEach((body, i) => metabolize(world, body, moves[i], eaters, event?.cost));
   world.orgSteps += world.organisms.length;
   updatePopulation(world);
   if (!world.organisms.length) {
