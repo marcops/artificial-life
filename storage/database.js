@@ -4,24 +4,47 @@ export function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('artificial-life', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('worlds');
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => resolve({ db: request.result, revision: 0 });
     request.onerror = () => reject(request.error);
   });
 }
 
-export function readSave(db) {
+export function readSave(storage) {
   return new Promise((resolve, reject) => {
-    const request = db.transaction('worlds').objectStore('worlds').get('current');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    const tx = storage.db.transaction('worlds');
+    const store = tx.objectStore('worlds');
+    const revision = store.get('revision');
+    const current = store.get('current');
+    tx.oncomplete = () => {
+      storage.revision = revision.result ?? 0;
+      resolve(current.result);
+    };
+    tx.onabort = () => reject(tx.error);
   });
 }
 
-export function writeSave(db, world) {
+// The revision check and both writes must commit together, even across tabs.
+export function writeSave(storage, world, replace = false) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('worlds', 'readwrite');
-    tx.objectStore('worlds').put(pack(world), 'current');
-    tx.oncomplete = resolve;
+    const tx = storage.db.transaction('worlds', 'readwrite');
+    const store = tx.objectStore('worlds');
+    const revision = store.get('revision');
+    let next;
+    revision.onsuccess = () => {
+      const current = revision.result ?? 0;
+      if (!replace && current !== storage.revision) {
+        tx.abort();
+        resolve(false);
+        return;
+      }
+      next = current + 1;
+      store.put(next, 'revision');
+    };
+    store.put(pack(world), 'current');
+    tx.oncomplete = () => {
+      storage.revision = next;
+      resolve(true);
+    };
     tx.onabort = () => reject(tx.error);
   });
 }

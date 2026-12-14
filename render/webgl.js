@@ -115,11 +115,12 @@ export function renderer(canvas) {
     antialias: false,
     powerPreference: 'low-power',
   });
-  if (!gl) return null;
+  if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2240) return null;
 
   const program = createProgram(gl);
   if (!program) return null;
   gl.useProgram(program);
   uploadTextures(gl);
-  return new SpriteBatch(gl, program);
+  const batch = new SpriteBatch(gl, program);
+  return gl.getError() === gl.NO_ERROR ? batch : null;
 }
