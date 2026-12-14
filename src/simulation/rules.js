@@ -1,0 +1,16 @@
+export const SIZE = 100;
+export const MAX_AGE = 2500;
+export const MIN_AGE = 150;
+export const MIN_POP = 10;
+export const MAX_POP = 400;
+export const MAX_PLANTS = 320;
+export const ROCKS = 7;
+export const PATCHES = 5;
+export const MAX_ENERGY = 120;
+export const PLANT_ENERGY = 18;
+export const MAX_MUTATION = 0.3;
+export const HISTORY_LIMIT = 400;
+export const SAMPLE_INTERVAL = 50;
+export const TAU = Math.PI * 2;
+export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+export const bound = (value) => clamp(value, 0.5, SIZE - 0.5);

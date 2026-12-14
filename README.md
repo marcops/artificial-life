@@ -30,8 +30,17 @@ During its lifetime, an organism adjusts its network using the change in energy 
 
 ## Running locally
 
-With Node.js 22 or later, run `npm start` and open [localhost](http://127.0.0.1:8765/). Run `npm test` to check inheritance and save files. Both commands use Node's built-in modules.
+Use Node.js 22.13 or later. Run `npm start` and open [the local preview](http://127.0.0.1:8765/). The preview serves only `src/`. The app and its tests have no runtime dependencies.
 
-The browser runs [the simulation](docs/world.js) in a Web Worker. WebGL 2 draws the organisms and plants in one batch, with Canvas 2D as a fallback. The simulation pauses in hidden tabs. At high speeds, the worker limits how much time it spends per frame. *Actual speed* shows when it falls behind.
+Run `npm test` for the test suite. For development, run `npm ci` once to install ESLint and Prettier. Then run `npm run check` to lint, check formatting and run the tests. The 30-line limit includes comments and blank lines inside functions.
 
-GitHub Pages serves the `docs/` folder from `main`.
+## Code layout
+
+- [Simulation](src/simulation/world.js) advances the world one step at a time. Every organism decides what to do before any of them move. This code runs without the DOM or a clock.
+- [The worker](src/worker.js) schedules steps and sends frames to the page. It pauses in hidden tabs and limits work per frame. *Actual speed* shows when it falls behind.
+- [Storage](src/storage/) validates both imported files and IndexedDB saves. Preserve the random generator state and the order of random draws when changing simulation rules.
+- [Rendering](src/render/) draws plants and organisms in one WebGL 2 batch, with Canvas 2D as a fallback. [Interface controls](src/ui/) send commands to the worker through [main.js](src/main.js).
+
+## Publishing
+
+GitHub Pages serves the root of the `gh-pages` branch. After committing and pushing changes to `main`, run `npm run deploy` from a clean checkout. It runs the checks and uses Git subtree to publish the committed contents of `src/`. Pushing `main` alone leaves the live site unchanged.

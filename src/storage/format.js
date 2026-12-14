@@ -1,0 +1,83 @@
+import {
+  MAX_AGE,
+  MIN_POP,
+  MAX_POP,
+  MAX_PLANTS,
+  MAX_ENERGY,
+  MAX_MUTATION,
+  ROCKS,
+  PATCHES,
+  SIZE,
+  TAU,
+  SAMPLE_INTERVAL,
+  HISTORY_LIMIT,
+} from '../simulation/rules.js';
+import { PARAMS } from '../simulation/brain.js';
+import { SPEEDS } from '../playback.js';
+
+const format = 'artificial-life/1';
+export const pack = (world) => ({ format, world });
+
+function check(valid) {
+  if (!valid) throw new Error('Invalid or incompatible save file.');
+}
+
+const number = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+const integer = (value, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+  Number.isSafeInteger(value) && number(value, min, max);
+const list = (items, min, max = min) => Array.isArray(items) && integer(items.length, min, max);
+const point = (p) => number(p?.x, 0, SIZE) && number(p?.y, 0, SIZE);
+
+function checkSettings(world) {
+  for (const key of ['t', 'nextId', 'births', 'deaths', 'respawns', 'orgSteps', 'eaten']) {
+    check(integer(world[key]));
+  }
+  check(integer(world.seed, 0, 0xffffffff) && integer(world.rng, 0, 0xffffffff));
+  check(integer(world.count, MIN_POP, MAX_POP) && SPEEDS.includes(world.speed));
+  check(typeof world.paused === 'boolean' && typeof world.learning === 'boolean');
+  check(number(world.foodRate, 0, 1000) && number(world.mutation, 0, MAX_MUTATION));
+}
+
+function checkTerrain({ rocks, patches, plants }) {
+  check(list(rocks, ROCKS) && list(patches, PATCHES) && list(plants, 0, MAX_PLANTS));
+  for (const entry of [...rocks, ...patches]) {
+    check(list(entry, 3) && entry.every((value) => number(value, 0, SIZE)) && entry[2] <= 7);
+  }
+  check(plants.every(point));
+}
+
+function checkHistory({ history, t }) {
+  check(list(history, 1, HISTORY_LIMIT));
+  let last = -1;
+  for (const sample of history) {
+    check(integer(sample?.t, last + 1, t));
+    check(integer(sample.gen_max, 0, sample.t) && number(sample.gen, 0, sample.gen_max));
+    last = sample.t;
+  }
+  check(last === t - (t % SAMPLE_INTERVAL));
+}
+
+function checkPopulation({ organisms, nextId, t }) {
+  check(list(organisms, MIN_POP, MAX_POP));
+  const ids = new Set();
+  for (const body of organisms) {
+    check(integer(body?.id, 1, nextId - 1) && !ids.has(body.id));
+    ids.add(body.id);
+    check(point(body) && number(body.angle, 0, TAU) && number(body.hue, 0, 1));
+    check(number(body.energy, 0, MAX_ENERGY) && number(body.health, 0, 100));
+    check(number(body.baseline, -MAX_ENERGY, MAX_ENERGY));
+    check(integer(body.age, 0, MAX_AGE - 1) && integer(body.gen, 0, t));
+    for (const vector of [body.genome, body.trace, body.learned]) {
+      check(list(vector, PARAMS) && vector.every((n) => number(n, -1e8, 1e8)));
+    }
+  }
+}
+
+export function unpack(data) {
+  check(data?.format === format && data.world);
+  checkSettings(data.world);
+  checkTerrain(data.world);
+  checkHistory(data.world);
+  checkPopulation(data.world);
+  return data.world;
+}

@@ -4,6 +4,16 @@
   "type": "module",
   "scripts": {
     "start": "node preview.js",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write \"**/*.js\"",
+    "check": "npm run lint && prettier --check \"**/*.js\" && npm test",
+    "deploy": "npm run check && git subtree push --prefix=src origin gh-pages"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.10.3"
   }
 }
