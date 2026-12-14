@@ -1,3 +1,5 @@
+import { fullHistory } from './simulation/history.js';
+import { speciesTree } from './simulation/species.js';
 import { createWorld, step } from './simulation/world.js';
 import { snapshot } from './simulation/snapshot.js';
 import { familyTree } from './simulation/ancestry.js';
@@ -9,7 +11,7 @@ import { SPEEDS, frameTiming, nextDelay } from './playback.js';
 const SAVE_INTERVAL_MS = 5000;
 let world, database, timer, lastEvent;
 let saveProtected = false;
-let viewingTree = false;
+let reviewing = false;
 let credit = 0,
   visible = false,
   savedAt = 0;
@@ -78,7 +80,7 @@ function sendFrame() {
 
 function tick(running = false) {
   clearTimeout(timer);
-  if (!visible || viewingTree) return;
+  if (!visible || reviewing) return;
   const start = performance.now();
   const timing = frameTiming(world.speed, credit);
   if (running && !world.paused) advance(timing, start);
@@ -142,10 +144,14 @@ function changeSetting(key, value) {
   tick();
 }
 
-function viewTree(id) {
-  viewingTree = id != null;
+function review(type, id) {
+  if (type === 'species' && !world.species.total) return;
+  reviewing = id != null;
   tick();
-  if (viewingTree) postMessage({ type: 'tree', id, relatives: familyTree(world) });
+  if (!reviewing) return;
+  if (type === 'tree') postMessage({ type, id, relatives: familyTree(world) });
+  if (type === 'species') postMessage({ type, id, nodes: speciesTree(world) });
+  if (type === 'history') postMessage({ type, points: fullHistory(world), events: world.timeline });
 }
 
 function setVisibility(value) {
@@ -161,7 +167,9 @@ const commands = {
   export: exportWorld,
   import: importWorld,
   reset,
-  tree: viewTree,
+  tree: (id) => review('tree', id),
+  species: (id) => review('species', id),
+  history: (open) => review('history', open),
   allowExtinction: (value) => changeSetting('allowExtinction', Boolean(value)),
   pause: (value) => changeSetting('paused', Boolean(value)),
   learning: (value) => changeSetting('learning', Boolean(value)),

@@ -68,7 +68,8 @@ test('render frames omit neural weights and do not consume random numbers', () =
   const frame = snapshot(world);
   assert.deepEqual(world, before);
   assert.equal(frame.orgs.length, 10);
-  assert.equal(frame.orgs[0].length, 11);
+  assert.equal(frame.orgs[0].length, 12);
+  assert.equal(frame.orgs[0][11], world.organisms[0].species);
   assert.deepEqual(frame.orgs[0][9], world.organisms[0].traits);
   assert.equal(frame.stats.params, 115);
   assert.equal(frame.plants.length, world.plants.length * 2);

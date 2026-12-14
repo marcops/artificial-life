@@ -20,11 +20,39 @@ Click an organism and choose *Follow organism*. Select a diet count under *Popul
 
 Open **?** beside *Evolution* to see what offspring inherit. Generation counts births along a family line. Even a record holder can starve.
 
-At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. At 40×, the target is 200 steps per second. The simulation slows down when your device is busy and pauses while the tab is hidden or the family tree is open.
+At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. At 40×, the target is 200 steps per second. The simulation slows down when your device is busy. Hiding the tab, opening either tree or exploring history stops the clock. Close the view to return to your previous playback state.
 
 An organism needs more than 90 energy units and must be past its maturation age to reproduce. The earliest birth is at step 151. The chart samples the highest and average generation among living organisms every 50 steps. The highest generation can fall if its last member dies.
 
 Use Space to pause while the habitat has focus. The left and right arrows change the selection. Scroll to zoom and drag to pan. Open *Settings* to adjust mutation strength, toggle individual learning or set the starting population for the next reset.
+
+## Exploring evolution history
+
+Click the chart or choose *Explore history*. Switch between generations, population, living species and genetic diversity. Point or tap to inspect the nearest sample. The five values below the chart all refer to that step.
+
+![Living species at 4× zoom. The population had five species at step 99,950, shortly after Nerera died out.](images/history.webp)
+
+Use the wheel to zoom around the pointer or press **+** and **−** to zoom around the selected sample. Drag the chart or use the slider to move through time. The arrows move one sample at a time. *Fit all* restores the full range.
+
+Gold ticks mark events from the timeline. Select an event to see the closest sample. The event lists its exact step, which can fall between samples.
+
+The chart keeps the latest 400 samples at 50-step intervals and includes the current step when you open it. As the older samples fill a second set of 400, the simulation keeps every other point. This preserves the start of the run and limits the space used by long simulations.
+
+## Species and biodiversity
+
+Open *Species* under *Population* to see how many species are alive, how many have died out and which has the most members. Turn on *Color organisms by species* to spot groups in the habitat. Colors can repeat. Select an organism to check its species name.
+
+Choose *Species tree* or click a species name. Select a parent above the highlighted species or a branch below it. Compare the first member's traits with the living members' averages, then choose *Follow* to find one in the habitat.
+
+![Velius first appeared at step 69,460. At step 100,000 it has 87 members across all three diets. Two of its nine branches still have living members.](images/species.webp)
+
+The simulation groups organisms by six physical traits, diet and four summaries of inherited network weights. Each of these eleven values falls between 0 and 1. Learned changes stay with the individual and never enter the comparison.
+
+At birth, the simulation compares the newborn with the first member of its parent's species. A root mean square difference of 0.28 or less keeps it in the same species. Beyond that limit, it joins the closest living species within range or starts a new branch. Founders and newcomers use the same search without a parent. These labels help track evolution and have no effect on survival or reproduction.
+
+*Genetic diversity* measures the spread of those eleven values across all living organisms. It equals twice the square root of their mean variance, expressed as a percentage. Identical values give 0%. Two equal groups at opposite extremes on every measure would give 100%.
+
+A species goes extinct when its last member dies. The tree keeps all living species and the latest 256 extinctions. The extinction count covers the entire tracking period.
 
 ## Genetic traits and family trees
 
@@ -65,7 +93,7 @@ Open *Records* under the population count to see the oldest organism, most offsp
 
 Food is measured in plants. Two organisms sharing one plant each get half a point. The first organism to set a record keeps it until another beats it. Choose *Follow* to find a living record holder. The two population counts show the highest and lowest numbers seen at the end of a step, including the starting population.
 
-*Timeline* keeps the latest 32 milestones, including new generations, birth totals and the disappearance of families that had offspring. Select the same panel again to close it.
+*Timeline* keeps the latest 32 milestones, including new generations, species splits, extinctions, birth totals and the disappearance of families that had offspring. Select the same panel again to close it.
 
 The table in *Records* tracks how many consecutive steps each diet has been present. If the last omnivore dies, its group's current count returns to zero. The longest run stays on record even if a later mutation brings omnivores back.
 
@@ -79,7 +107,7 @@ If two tabs are open, the first one to save keeps control of the autosave. The o
 
 To move a world to another device, open *Save* and choose *Download world*. On the other device, choose *Save* then *Load world* and select the JSON file. Loading replaces the current save and opens the world paused. The file includes the neural networks, learned adjustments, traits, family history, plants, rocks and random generator state.
 
-Saves from before genetics start with baseline traits and a grazer diet. Earlier parent links are unavailable. Saves that already have genetics keep their traits and family history. The new diet categories can classify some former grazers as omnivores. Resistance starts at 100% and group survival records start when the older save loads.
+Older saves retain their recorded generations. If the save predates species tracking, the simulation groups the surviving organisms at the saved step. A dash in the history view means the save had no measurement for that step. Saves from before genetic traits start with baseline traits and a grazer diet. Saves from before illness start with 100% resistance.
 
 ## How organisms learn
 

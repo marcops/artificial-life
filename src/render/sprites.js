@@ -9,6 +9,10 @@ const small = surface(112 * 10, 56 * 6);
 small.imageSmoothingQuality = 'high';
 const sprites = new Map();
 
+export const speciesHue = (id) =>
+  (((id * 7 + 4 * Math.floor(id / hues.length)) % hues.length) * 360) / hues.length;
+export const speciesColor = (id) => 'hsl(' + hues[tileIndex(speciesHue(id), 0)] + ' 84% 73%)';
+
 export function tileIndex(hue, variant) {
   return (Math.round((hue * hues.length) / 360) % hues.length) + variant * hues.length;
 }

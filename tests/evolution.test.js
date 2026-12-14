@@ -97,7 +97,7 @@ test('extinction stops time, preserves records and round trips even at a chart b
   assert.equal(w.timeline.at(-1).type, 'end');
   assert.ok(w.paused);
   assert.equal(snapshot(w).stats.learned_avg, 0);
-  assert.deepEqual(w.history.at(-1), { t: 50, gen: 0, gen_max: 0 });
+  assert.deepEqual(w.history.at(-1), { t: 50, gen: 0, gen_max: 0, pop: 0, living: 0, diversity: 0 });
   const saved = restore(w);
   step(saved);
   assert.deepEqual(saved, w);

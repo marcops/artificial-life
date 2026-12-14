@@ -6,6 +6,7 @@
   <title>Artificial Life</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="explore.css">
   <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -67,6 +68,10 @@
           <span id="recordDied" hidden>Died</span>
         </div>
         <div class="recordControls">
+          <button id="biodiversityToggle" aria-expanded="false" aria-controls="biodiversity">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v-7H5V7m7 5h7V7"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="12" cy="20" r="2"/></svg>
+            Species
+          </button>
           <button id="recordsToggle" aria-expanded="false" aria-controls="records">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v5c0 5-3 8-6 8S6 13 6 8zM6 5H2c0 5 2 7 5 7m11-7h4c0 5-2 7-5 7m-5 4v5m-5 0h10"/></svg>
             Records
@@ -75,6 +80,15 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l4 2"/></svg>
             Timeline
           </button>
+        </div>
+        <div id="biodiversity" hidden>
+          <div class="row"><h2>Biodiversity</h2><button id="openSpecies" aria-haspopup="dialog" disabled>Species tree ↗</button></div>
+          <small id="speciesSince" hidden></small>
+          <div class="row">Living species <b id="livingSpecies"></b></div>
+          <div class="row">Extinct species <b id="extinctSpecies"></b></div>
+          <div class="row">Dominant species <button id="dominant" aria-haspopup="dialog" hidden></button><span id="noSpecies">–</span></div>
+          <div class="row">Genetic diversity <b id="diversity"></b></div>
+          <label>Color organisms by species <input type="checkbox" id="speciesColors"></label>
         </div>
         <div id="records" hidden>
           <h2>Evolution records</h2>
@@ -101,6 +115,7 @@
         <div class="historyHeading">
           <h2>Evolution</h2>
           <button id="explain" aria-label="How does evolution work?" aria-haspopup="dialog" aria-controls="evolutionHelp" title="How does evolution work?">?</button>
+          <button id="openHistory" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg>Explore history</button>
         </div>
         <canvas id="graph" role="img" aria-label="Highest and average generation over time"></canvas>
         <div class="legend"><span>Highest generation</span><span>Average generation</span></div>
@@ -108,7 +123,7 @@
       <section class="focus">
         <div class="specimen">
           <canvas width="240" height="152" id="portrait"></canvas>
-          <div><h2 id="name">Organism</h2><span id="generation">Select an organism in the habitat</span></div>
+          <div><h2 id="name">Organism</h2><span id="generation">Select an organism in the habitat</span><button id="selectedSpecies" aria-haspopup="dialog" hidden></button></div>
         </div>
         <div id="illnessStatus" hidden></div>
         <div class="recordControls">
@@ -132,6 +147,55 @@
       </section>
     </aside>
   </main>
+
+  <dialog id="speciesTree" aria-labelledby="speciesTitle">
+    <div class="row"><h2 id="speciesTitle">Species tree</h2><button class="close" id="closeSpecies" aria-label="Close">×</button></div>
+    <div class="speciesLayout">
+      <nav id="speciesList" aria-label="Species by population, then recent extinctions"></nav>
+      <section>
+        <div class="branches" id="speciesParent" aria-label="Parent species"></div>
+        <div class="speciesFocus">
+          <strong id="speciesName"></strong>
+          <span id="speciesSummary"></span>
+          <span id="speciesDates"></span>
+        </div>
+        <div class="branches" id="speciesChildren" aria-label="Branches"></div>
+        <div id="speciesDiets"></div>
+        <table><thead><tr><th>Trait</th><th id="firstMember"></th><th>Living average</th></tr></thead><tbody id="speciesTraits"></tbody></table>
+        <button id="speciesFollow" class="outline"></button>
+      </section>
+    </div>
+    <p>Choose a species or follow a branch. The clock stops here. The tree keeps all living species and the last 256 extinctions.</p>
+  </dialog>
+
+  <dialog id="historyView" aria-labelledby="historyTitle">
+    <div class="row"><h2 id="historyTitle">Evolution history</h2><button class="close" id="closeHistory" aria-label="Close">×</button></div>
+    <div class="historyTools">
+      <select id="measure" aria-label="Chart metric">
+        <option value="gen_max">Generations</option>
+        <option value="pop">Population</option>
+        <option value="living">Living species</option>
+        <option value="diversity">Genetic diversity</option>
+      </select>
+      <div>
+        <button id="zoomOut" aria-label="Zoom out">−</button>
+        <button id="zoomIn" aria-label="Zoom in">+</button>
+        <button id="fitHistory">Fit all</button>
+      </div>
+    </div>
+    <div class="row" id="historyWindow"><span id="rangeText"></span><span id="historyZoom"></span></div>
+    <canvas id="historyPlot" role="img" aria-label="Evolution over time"></canvas>
+    <input id="panHistory" type="range" min="0" aria-label="Pan through history">
+    <div class="row" id="readout">
+      <button id="prevSample" aria-label="Previous sample">←</button>
+      <output id="sampleStep"></output>
+      <button id="nextSample" aria-label="Next sample">→</button>
+    </div>
+    <div id="sampleValues"></div>
+    <p id="historyHint">Time stops here. Tap a sample, scroll to zoom or drag to pan. Older samples are farther apart. Gold ticks mark recent events. Select an event to inspect the nearest sample.</p>
+    <p id="missingHistory" hidden>This save only recorded generations for earlier steps.</p>
+    <div id="historyEvents"></div>
+  </dialog>
 
   <dialog id="tree" aria-labelledby="treeTitle">
     <div class="row"><h2 id="treeTitle">Family tree</h2><button class="close" id="closeTree" aria-label="Close">×</button></div>
@@ -162,6 +226,10 @@
       <h3>What changes over time?</h3>
       <p>Offspring inherit a parent's color, decision network, diet and physical traits. Mutations can help or hurt. Larger bodies store more energy but need more food. Speed and wider vision cost energy. Armor reduces damage and slows movement.</p>
       <p>With individual learning on, an organism also adjusts its behavior during its lifetime. Its offspring start with the inherited network and learn for themselves.</p>
+      <h3>How do species form?</h3>
+      <p>Open Species to see which group has the most members. A species can include several diets. At birth, the simulation compares six traits, diet and four summaries of inherited network weights with the first member of the parent's species.</p>
+      <p>If the root mean square difference exceeds 0.28 on a scale from 0 to 1, the newborn joins the closest species within that limit or starts a new branch. A species dies out when its last member dies. The names and colors help you follow these groups. They have no effect on survival.</p>
+      <p>Genetic diversity measures how spread out those inherited values are. Identical genomes score 0%. Two equal groups at opposite extremes would score 100%. Open Explore history to compare this with population and generation over time.</p>
       <h3>What does generation measure?</h3>
       <p>Founders start at generation 0. Each birth adds one to the parent's generation. The chart tracks living organisms, so both lines can fall. The record keeps the first organism to reach the highest generation, even after it dies.</p>
       <h3>What do the markings mean?</h3>

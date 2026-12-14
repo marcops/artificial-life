@@ -2,7 +2,8 @@ import { PARAMS, learn } from './brain.js';
 import { gaussian, uniform } from './random.js';
 import { avoidRocks } from './terrain.js';
 import { updateIllness } from './illness.js';
-import { register, survives, trackLife, trackPopulation } from './records.js';
+import { assignSpecies } from './species.js';
+import { milestone, register, survives, trackLife, trackPopulation } from './records.js';
 import { capacity, inheritTraits, maturity, upkeep } from './traits.js';
 import { TAU, MIN_POP, MAX_POP, PLANT_ENERGY, bound, clamp } from './rules.js';
 
@@ -34,6 +35,9 @@ export function spawn(world, parent) {
     baseline: 0,
   };
   if (!parent) avoidRocks(body, world.rocks);
+  if (assignSpecies(world, body, parent) && parent) {
+    milestone(world, 'split', body.species, parent.species);
+  }
   register(world, body, parent);
   world.organisms.push(body);
 }

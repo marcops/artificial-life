@@ -91,3 +91,24 @@ test('a stale tab cannot overwrite the latest save by changing settings', async 
   assert.equal(store.current.world.count, 30);
   assert.equal(store.revision, 3);
 });
+
+test('species and history views preserve a manual pause and send details only on request', async (t) => {
+  const world = createWorld(1, 10);
+  world.paused = true;
+  const { send } = await startWorker(t, { current: pack(world) });
+  const first = await send('visible', true);
+  assert.equal(first.type, 'frame');
+  assert.equal(first.nodes, undefined);
+  assert.equal(first.points, undefined);
+  const tree = await send('species', 0);
+  assert.equal(tree.nodes.length, first.biodiversity.living);
+  assert.ok(tree.nodes.every((node) => !node.genes));
+  const resumed = await send('species', null);
+  assert.ok(resumed.paused);
+  const history = await send('history', true);
+  assert.deepEqual(history.points, world.history);
+  assert.deepEqual(history.events, world.timeline);
+  const last = await send('history', null);
+  assert.ok(last.paused);
+  assert.equal(last.stats.t, first.stats.t);
+});
