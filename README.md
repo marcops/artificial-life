@@ -20,7 +20,9 @@ Click an organism and choose *Follow organism*. Select a diet count under *Popul
 
 Open **?** beside *Evolution* to see what offspring inherit. Generation counts births along a family line. Even a record holder can starve.
 
-At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. An organism needs more than 90 energy units and must be past its maturation age to reproduce. The earliest birth is at step 151. The chart samples the highest and average generation among living organisms every 50 steps. The highest generation can fall if its last member dies.
+At 1×, the simulation runs at five steps per second. Try 10× to see the first births in a few seconds. At 40×, the target is 200 steps per second. The simulation slows down when your device is busy and pauses while the tab is hidden or the family tree is open.
+
+An organism needs more than 90 energy units and must be past its maturation age to reproduce. The earliest birth is at step 151. The chart samples the highest and average generation among living organisms every 50 steps. The highest generation can fall if its last member dies.
 
 Use Space to pause while the habitat has focus. The left and right arrows change the selection. Scroll to zoom and drag to pan. Open *Settings* to adjust mutation strength, toggle individual learning or set the starting population for the next reset.
 
@@ -98,6 +100,7 @@ Run `npm test` for the test suite. For development, run `npm ci` once to install
 ## Code layout
 
 - [Simulation](src/simulation/world.js) advances the world one step at a time. Every organism decides what to do before any of them move. This code runs without the DOM or a clock.
+- [Neighborhood searches](src/simulation/neighborhood.js) use a spatial grid at 150 organisms and above. Candidates stay in population order so ties and collisions resolve the same way as in a full scan.
 - [The worker](src/worker.js) schedules steps and sends frames to the page. It pauses in hidden tabs and limits work per frame. *Actual speed* shows when it falls behind.
 - [Storage](src/storage/) validates both imported files and IndexedDB saves. Preserve the random generator state and the order of random draws when changing simulation rules.
 - [Rendering](src/render/) draws plants and organisms in one WebGL 2 batch, with Canvas 2D as a fallback. [Interface controls](src/ui/) send commands to the worker through [main.js](src/main.js).
