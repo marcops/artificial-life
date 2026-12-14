@@ -13,19 +13,29 @@ function download({ file, t }) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
-function saveStatus(message, failed = false) {
-  byId('saveStatus').textContent = message;
-  byId('files').classList.toggle('warning', failed);
-  byId('saveNow').disabled = failed;
+const warnings = {
+  storageError: 'Your browser could not save this world. Download a copy to keep your progress.',
+  restoreError:
+    'Could not read the previous save. Autosave is off until you load a valid file or reset the habitat.',
+  saveConflict:
+    'Another tab saved a different world. Autosave is off here. Download this world before reloading to open the other save.',
+};
+
+function saveStatus({ type, t, retryable }) {
+  const warning = warnings[type];
+  byId('saveStatus').textContent = warning ?? 'Saved in this browser at step ' + format(t) + '.';
+  byId('files').classList.toggle('warning', Boolean(warning));
+  byId('saveHint').hidden = Boolean(warning);
+  byId('saveNow').disabled = Boolean(warning) && !retryable;
 }
 
 export function handleFileMessage(message) {
   switch (message.type) {
     case 'saved':
-      saveStatus('Saved in this browser at step ' + format(message.t) + '.');
-      break;
     case 'storageError':
-      saveStatus('Your browser could not save this world. Download a copy to keep your progress.', true);
+    case 'restoreError':
+    case 'saveConflict':
+      saveStatus(message);
       break;
     case 'download':
       download(message);

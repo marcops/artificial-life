@@ -18,6 +18,8 @@ Use Space to pause while the habitat has focus. The left and right arrows change
 
 The browser saves the current world in IndexedDB every five seconds and when you pause. Reopen the page in the same browser profile to continue. Clearing site data removes that save.
 
+If two tabs are open, the first one to save keeps control of the autosave. The other tab shows a warning when it tries to save. Download its world before reloading if you want to keep both. If the browser can't read a previous save, autosave stays off until you load a valid file or confirm a reset.
+
 To move a world to another device, open *Save* and choose *Download world*. On the other device, choose *Save* then *Load world* and select the JSON file. Loading replaces the current save and opens the world paused. The file includes the neural networks, learning history, plants, rocks and random generator state.
 
 ## How organisms learn

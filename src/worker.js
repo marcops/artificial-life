@@ -7,23 +7,23 @@ import { SPEEDS, frameTiming, nextDelay } from './playback.js';
 
 const SAVE_INTERVAL_MS = 5000;
 let world, database, timer;
+let saveProtected = false;
 let credit = 0,
   visible = false,
   savedAt = 0;
 
-function storageError() {
-  postMessage({ type: 'storageError' });
-}
-
-async function save() {
-  if (!database) return;
+async function save(replace = false) {
+  if (!database || saveProtected) return;
   savedAt = performance.now();
-  const t = world.t;
+  const pending = world;
+  const t = pending.t;
   try {
-    await writeSave(database, world);
-    postMessage({ type: 'saved', t });
+    const saved = await writeSave(database, pending, replace);
+    if (pending !== world) return;
+    saveProtected = !saved;
+    postMessage(saved ? { type: 'saved', t } : { type: 'saveConflict' });
   } catch {
-    storageError();
+    if (pending === world) postMessage({ type: 'storageError', retryable: true });
   }
 }
 
@@ -41,7 +41,13 @@ function initialize(next) {
       mutation: world.mutation,
     },
   });
-  save();
+}
+
+function replaceWorld(next) {
+  initialize(next);
+  saveProtected = false;
+  save(true);
+  tick();
 }
 
 function advance(timing, start) {
@@ -60,7 +66,7 @@ function tick(running = false) {
   const timing = frameTiming(world.speed, credit);
   if (running && !world.paused) advance(timing, start);
   postMessage(snapshot(world));
-  if (database && start - savedAt >= SAVE_INTERVAL_MS) save();
+  if (database && !saveProtected && start - savedAt >= SAVE_INTERVAL_MS) save();
   if (!world.paused) {
     timer = setTimeout(() => tick(true), nextDelay(timing, performance.now() - start));
   }
@@ -70,13 +76,19 @@ async function restoreWorld() {
   try {
     database = await openDatabase();
     const data = await readSave(database);
-    if (data) return initialize(unpack(data));
+    if (data !== undefined) {
+      initialize(unpack(data));
+      savedAt = performance.now();
+      postMessage({ type: 'saved', t: world.t });
+      return;
+    }
   } catch {
-    // Don't overwrite an unreadable save with a fresh world.
-    database = null;
-    storageError();
+    // Only a confirmed reset or valid import may replace an unreadable save.
+    saveProtected = true;
+    postMessage({ type: database ? 'restoreError' : 'storageError' });
   }
   initialize(createWorld());
+  save();
 }
 
 function importWorld(value) {
@@ -88,9 +100,8 @@ function importWorld(value) {
     return;
   }
   restored.paused = true;
-  initialize(restored);
+  replaceWorld(restored);
   postMessage({ type: 'loaded' });
-  tick();
 }
 
 function exportWorld() {
@@ -102,8 +113,7 @@ function reset(count) {
   if (!Number.isInteger(count) || count < MIN_POP || count > MAX_POP) return;
   const { mutation, learning, speed, paused } = world;
   const next = createWorld((world.seed + 1) >>> 0, count);
-  initialize(Object.assign(next, { mutation, learning, speed, paused }));
-  tick();
+  replaceWorld(Object.assign(next, { mutation, learning, speed, paused }));
 }
 
 function changeSetting(key, value) {
@@ -122,7 +132,7 @@ function setVisibility(value) {
 
 const commands = {
   visible: setVisibility,
-  save,
+  save: () => save(),
   export: exportWorld,
   import: importWorld,
   reset,
