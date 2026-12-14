@@ -101,6 +101,12 @@ const descriptions = {
     tag(id) + '’s family died out after ' + n + (n === '1' ? ' descendant' : ' descendants'),
   lifespan: (n, id) => tag(id) + ' lived the full ' + n + ' steps',
   newcomers: (n) => n + (n === '1' ? ' newcomer joined' : ' newcomers joined'),
+  hunt: (_, id, prey) => tag(id) + ' took the first bite from ' + tag(prey),
+  predator: (n, id) => 'Predator ' + tag(id) + ' was born to a grazer',
+  drought: (n) => 'Drought slowed plant growth for ' + n + ' steps',
+  bloom: (n) => 'Plant bloom began for ' + n + ' steps',
+  shortage: (n) => 'Plant growth stopped for ' + n + ' steps',
+  end: () => 'The last organism died',
 };
 
 function showEvents() {
@@ -108,7 +114,7 @@ function showEvents() {
     const row = document.createElement('li');
     const step = document.createElement('small');
     step.textContent = 'Step ' + format(t);
-    row.append(step, descriptions[type](format(value), id));
+    row.append(step, descriptions[type](format(value), id, value));
     return row;
   });
   byId('events').replaceChildren(...rows.reverse());

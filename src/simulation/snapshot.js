@@ -1,5 +1,6 @@
 import { PARAMS } from './brain.js';
-import { MAX_ENERGY } from './rules.js';
+import { capacity, hunter } from './traits.js';
+import { climate } from './climate.js';
 
 function initialStats(world) {
   return {
@@ -9,6 +10,9 @@ function initialStats(world) {
     births: world.births,
     deaths: world.deaths,
     respawns: world.respawns,
+    predators: 0,
+    bites: world.bites,
+    allowExtinction: world.allowExtinction,
     food_rate: world.foodRate,
     params: PARAMS,
     learning: world.learning,
@@ -26,6 +30,7 @@ function initialStats(world) {
 function statistics(world) {
   const stats = initialStats(world);
   for (const body of world.organisms) {
+    if (hunter(body.traits)) stats.predators++;
     if (body.id === world.record?.id) stats.recordAlive = true;
     stats.gen_max = Math.max(stats.gen_max, body.gen);
     stats.gen_avg += body.gen / stats.pop;
@@ -33,21 +38,22 @@ function statistics(world) {
     stats.age_avg += body.age / stats.pop;
     for (const value of body.learned) stats.learned_avg += Math.abs(value);
   }
-  stats.learned_avg /= stats.pop * PARAMS;
+  stats.learned_avg /= Math.max(1, stats.pop) * PARAMS;
   return stats;
 }
 
-function pose({ id, x, y, angle, energy, hue, health, age, gen }) {
+function pose({ id, x, y, angle, energy, hue, health, age, gen, traits }) {
   return [
     id,
     x,
     y,
     angle,
-    Math.round(energy / (MAX_ENERGY / 100)),
+    Math.round(energy / (capacity(traits) / 100)),
     hue * 360,
     Math.round(health),
     age,
     gen,
+    traits,
   ];
 }
 
@@ -58,6 +64,7 @@ export function snapshot(world) {
   return {
     type: 'frame',
     paused: world.paused,
+    climate: climate(world.t),
     speed: world.speed,
     stats: statistics(world),
     records: world.records,

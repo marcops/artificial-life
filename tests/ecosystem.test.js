@@ -5,6 +5,7 @@ import { collectFood, movePopulation } from '../src/simulation/movement.js';
 import { metabolize, updatePopulation } from '../src/simulation/population.js';
 import { MAX_POP, MIN_POP, MAX_AGE, PLANT_ENERGY } from '../src/simulation/rules.js';
 import { snapshot } from '../src/simulation/snapshot.js';
+import { NEUTRAL } from '../src/simulation/traits.js';
 import { pack, unpack } from '../src/storage/format.js';
 
 test('two organisms sharing a plant get half the energy each', () => {
@@ -13,7 +14,7 @@ test('two organisms sharing a plant get half the energy each', () => {
   world.organisms = world.organisms.slice(0, 2);
   world.plants = [{ x: 10, y: 10 }];
   const moves = world.organisms.map((body) => {
-    Object.assign(body, { x: 10, y: 10 });
+    Object.assign(body, { x: 10, y: 10, traits: NEUTRAL });
     return { speed: -1, eat: true };
   });
   const eaters = collectFood(world, moves);
@@ -67,7 +68,8 @@ test('render frames omit neural weights and do not consume random numbers', () =
   const frame = snapshot(world);
   assert.deepEqual(world, before);
   assert.equal(frame.orgs.length, 10);
-  assert.equal(frame.orgs[0].length, 9);
+  assert.equal(frame.orgs[0].length, 10);
+  assert.deepEqual(frame.orgs[0][9], world.organisms[0].traits);
   assert.equal(frame.stats.params, 115);
   assert.equal(frame.plants.length, world.plants.length * 2);
 });

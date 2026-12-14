@@ -23,12 +23,14 @@ function plant(world, rawX, rawY) {
   if (world.rocks.every(([a, b, r]) => Math.hypot(x - a, y - b) > r + 0.3)) world.plants.push({ x, y });
 }
 
-export function grow(world) {
+export function grow(world, growth = 1) {
   for (const [x, y, phase] of world.patches) {
     const season = 0.5 + 0.5 * Math.sin((TAU * world.t) / 2000 + phase);
-    if (uniform(world) < 0.35 * season) plant(world, x + 7 * gaussian(world), y + 7 * gaussian(world));
+    if (uniform(world) < 0.35 * season * growth) {
+      plant(world, x + 7 * gaussian(world), y + 7 * gaussian(world));
+    }
   }
-  if (uniform(world) < 0.08) plant(world, SIZE * uniform(world), SIZE * uniform(world));
+  if (uniform(world) < 0.08 * growth) plant(world, SIZE * uniform(world), SIZE * uniform(world));
 }
 
 export function avoidRocks(body, rocks) {

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { maturity } from '../src/simulation/traits.js';
 import { createWorld, step } from '../src/simulation/world.js';
 import { snapshot } from '../src/simulation/snapshot.js';
-import { MAX_AGE, MIN_AGE } from '../src/simulation/rules.js';
+import { MAX_AGE } from '../src/simulation/rules.js';
 import { pack, unpack } from '../src/storage/format.js';
 
 const advance = (w, n) => {
@@ -14,7 +15,7 @@ test('only the genome passes to a newborn, and survivor IDs stay stable', () => 
   w.mutation = 0;
   const [dying, parent] = w.organisms;
   dying.age = MAX_AGE - 1;
-  parent.age = MIN_AGE;
+  parent.age = maturity(parent.traits);
   parent.energy = 120;
   step(w);
   const child = w.organisms.at(-1);
@@ -68,7 +69,9 @@ test('reject incompatible, malformed and oversized saves', () => {
 test('the first birth sets the record, which survives ties, death and saving', () => {
   const w = createWorld(1, 10);
   assert.equal(w.record, null);
-  for (const body of w.organisms.slice(0, 2)) Object.assign(body, { age: MIN_AGE, energy: 120 });
+  for (const body of w.organisms.slice(0, 2)) {
+    Object.assign(body, { age: maturity(body.traits), energy: 120 });
+  }
   step(w);
   const [first, second] = w.organisms.slice(-2);
   assert.equal(first.gen, second.gen);
@@ -80,7 +83,7 @@ test('the first birth sets the record, which survives ties, death and saving', (
   step(w);
   assert.equal(snapshot(w).stats.recordAlive, false);
   assert.deepEqual(unpack(JSON.parse(JSON.stringify(pack(w)))).record, record);
-  Object.assign(second, { age: MIN_AGE, energy: 120 });
+  Object.assign(second, { age: maturity(second.traits), energy: 120 });
   step(w);
   assert.equal(w.record.gen, 2);
   assert.equal(w.record.t, 3);

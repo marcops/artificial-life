@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { maturity } from '../src/simulation/traits.js';
 import { createWorld, step } from '../src/simulation/world.js';
 import { EVENT_LIMIT } from '../src/simulation/records.js';
-import { MAX_AGE, MIN_AGE } from '../src/simulation/rules.js';
+import { MAX_AGE } from '../src/simulation/rules.js';
 import { pack, unpack } from '../src/storage/format.js';
 
 function reproduce(world, parent) {
-  Object.assign(parent, { energy: 120, age: MIN_AGE });
+  Object.assign(parent, { energy: 120, age: maturity(parent.traits) });
   step(world);
   return world.organisms.at(-1);
 }

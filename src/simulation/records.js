@@ -1,9 +1,25 @@
 import { MAX_AGE } from './rules.js';
+import { remember } from './ancestry.js';
+import { hunter } from './traits.js';
 
 export const EVENT_LIMIT = 32;
-export const EVENTS = ['start', 'resume', 'generation', 'births', 'extinct', 'lifespan', 'newcomers'];
+export const EVENTS = [
+  'start',
+  'resume',
+  'generation',
+  'births',
+  'extinct',
+  'lifespan',
+  'newcomers',
+  'hunt',
+  'predator',
+  'drought',
+  'bloom',
+  'shortage',
+  'end',
+];
 
-function milestone(world, type, value, id = null) {
+export function milestone(world, type, value, id = null) {
   world.timeline.push({ type, t: world.t, value, id });
   if (world.timeline.length > EVENT_LIMIT) world.timeline.shift();
 }
@@ -39,6 +55,7 @@ export function register(world, body, parent) {
     return;
   }
   const family = world.families[body.founder];
+  if (hunter(body.traits) && !hunter(parent.traits)) milestone(world, 'predator', parent.id, body.id);
   family.living++;
   improve(world, 'family', family, ++family.descendants);
   improve(world, 'offspring', parent, ++parent.offspring);
@@ -62,6 +79,7 @@ export function trackLife(world, body, food) {
 
 export function survives(world, body) {
   if (body.health > 0 && body.age < MAX_AGE) return true;
+  remember(world, body);
   const family = world.families[body.founder];
   if (--family.living === 0) {
     if (family.descendants) milestone(world, 'extinct', family.descendants, family.id);

@@ -4,6 +4,7 @@ import { bindControls, initializeControls, status, updateControls } from './ui/c
 import { bindFiles, handleFileMessage } from './ui/files.js';
 import { recordSample, resetChart } from './ui/chart.js';
 import { bindRecords, updateRecords } from './ui/records.js';
+import { bindGenetics, showTree } from './ui/genetics.js';
 import { BASE_RATE } from './playback.js';
 
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
@@ -34,11 +35,13 @@ worker.onerror = () => status('Could not start the simulation');
 worker.onmessage = ({ data }) => {
   if (data.type === 'init') initialize(data);
   else if (data.type === 'frame') render(data);
+  else if (data.type === 'tree') showTree(data);
   else handleFileMessage(data);
 };
 
 bindFiles(send);
 bindRecords(habitat.locate);
+bindGenetics(send, habitat.locate, habitat.selectedId);
 bindControls({
   send,
   follow: habitat.follow,
