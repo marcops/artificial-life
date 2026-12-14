@@ -1,3 +1,5 @@
+import { bindSpecies, showSpecies, updateSpecies } from './ui/species.js';
+import { bindHistory, showHistory } from './ui/history.js';
 import * as habitat from './render/habitat.js';
 import { inspect, resetInspector, showExtras, showRecord } from './ui/inspector.js';
 import { bindControls, initializeControls, status, updateControls } from './ui/controls.js';
@@ -26,6 +28,7 @@ function render(next) {
   updateControls(next, frame);
   showRecord(next.stats, frame?.stats);
   updateRecords(next);
+  updateSpecies(next);
   frame = next;
   recordSample(frame.hist);
   habitat.update(frame, BASE_RATE);
@@ -36,10 +39,14 @@ worker.onmessage = ({ data }) => {
   if (data.type === 'init') initialize(data);
   else if (data.type === 'frame') render(data);
   else if (data.type === 'tree') showTree(data);
+  else if (data.type === 'species') showSpecies(data);
+  else if (data.type === 'history') showHistory(data);
   else handleFileMessage(data);
 };
 
 bindFiles(send);
+bindSpecies(send, habitat.locate, habitat.colorBySpecies);
+bindHistory(send);
 bindRecords(habitat.locate);
 bindGenetics(send, habitat.locate, habitat.selectedId);
 bindControls({

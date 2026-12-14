@@ -7,6 +7,7 @@ let samples = [];
 
 export function resetChart(history) {
   samples = history;
+  byId('openHistory').disabled = false;
   plot();
 }
 

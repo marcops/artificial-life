@@ -1,3 +1,4 @@
+import { speciesName } from './names.js';
 import { byId, format } from './dom.js';
 import { paintCell } from '../render/sprites.js';
 import { tag } from '../render/target.js';
@@ -32,7 +33,7 @@ function createHolder(key, label, locate) {
 
 function toggle(panel) {
   active = active === panel ? null : panel;
-  for (const id of ['records', 'timeline']) {
+  for (const id of ['records', 'timeline', 'biodiversity']) {
     byId(id).hidden = active !== id;
     byId(id + 'Toggle').setAttribute('aria-expanded', active === id);
   }
@@ -44,6 +45,7 @@ export function bindRecords(locate) {
   for (const [key, label] of Object.entries(labels)) {
     holders.set(key, createHolder(key, label, locate));
   }
+  byId('biodiversityToggle').onclick = () => toggle('biodiversity');
   byId('recordsToggle').onclick = () => toggle('records');
   byId('timelineToggle').onclick = () => toggle('timeline');
 }
@@ -107,6 +109,8 @@ function showHolders() {
 }
 
 const descriptions = {
+  split: (_, parent, id) => speciesName(id) + ' branched from ' + speciesName(parent),
+  lostSpecies: (_, __, id) => speciesName(id) + ' died out',
   start: (n) => 'Habitat started with ' + n + ' organisms',
   resume: (n) => 'Record tracking began with ' + n + ' organisms',
   generation: (n, id) => tag(id) + ' reached generation ' + n,
@@ -130,12 +134,16 @@ const descriptions = {
   end: () => 'The last organism died',
 };
 
+export function describe({ type, value, id }) {
+  return descriptions[type](format(value), id, value);
+}
+
 function showEvents() {
-  const rows = events.map(({ t, type, value, id }) => {
+  const rows = events.map((event) => {
     const row = document.createElement('li');
     const step = document.createElement('small');
-    step.textContent = 'Step ' + format(t);
-    row.append(step, descriptions[type](format(value), id, value));
+    step.textContent = 'Step ' + format(event.t);
+    row.append(step, describe(event));
     return row;
   });
   byId('events').replaceChildren(...rows.reverse());

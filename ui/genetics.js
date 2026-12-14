@@ -8,7 +8,7 @@ let selected, population, relatives, focus;
 const label = (key) => key[0].toUpperCase() + key.slice(1);
 const percent = (value) => Math.round(value * 100) + '%';
 
-function fillTable(id, traits, reference) {
+export function fillTable(id, traits, reference) {
   const table = byId(id);
   for (const [i, key] of TRAITS.entries()) {
     const row = table.rows[i] ?? table.insertRow();

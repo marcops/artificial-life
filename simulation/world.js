@@ -6,7 +6,9 @@ import { climate, CYCLE } from './climate.js';
 import { populateTerrain, grow } from './terrain.js';
 import { spawn, metabolize, updatePopulation } from './population.js';
 import { movePopulation, collectFood } from './movement.js';
-import { SAMPLE_INTERVAL, HISTORY_LIMIT, MAX_POP, MIN_POP } from './rules.js';
+import { startSpecies } from './species.js';
+import { sample, recordHistory } from './history.js';
+import { SAMPLE_INTERVAL, MAX_POP, MIN_POP } from './rules.js';
 
 function initialState(seed, count) {
   if (!Number.isInteger(count) || count < MIN_POP || count > MAX_POP) {
@@ -34,7 +36,7 @@ function initialState(seed, count) {
     speed: 1,
     paused: false,
     record: null,
-    history: [{ t: 0, gen: 0, gen_max: 0 }],
+    earlier: [],
   };
 }
 
@@ -42,7 +44,9 @@ export function createWorld(seed = 1, count = 100) {
   const world = { ...initialState(seed, count), rocks: [], patches: [], plants: [], organisms: [] };
   populateTerrain(world);
   startTracking(world);
+  startSpecies(world);
   for (let i = 0; i < count; i++) spawn(world);
+  world.history = [sample(world)];
   return world;
 }
 
@@ -50,13 +54,7 @@ function record(world) {
   world.foodRate = (1000 * world.eaten) / world.orgSteps;
   world.eaten = 0;
   world.orgSteps = 0;
-  const generations = world.organisms.map((body) => body.gen);
-  world.history.push({
-    t: world.t,
-    gen: generations.reduce((a, b) => a + b, 0) / Math.max(1, generations.length),
-    gen_max: Math.max(0, ...generations),
-  });
-  if (world.history.length > HISTORY_LIMIT) world.history.shift();
+  recordHistory(world);
 }
 
 export function step(world) {

@@ -18,18 +18,13 @@ import { MAX_ILLNESS } from '../simulation/illness.js';
 import { DIETS, TRAITS, MIN_TRAIT, MAX_TRAIT, NEUTRAL, capacity } from '../simulation/traits.js';
 import { EVENT_LIMIT, EVENTS, startTracking, newRuns } from '../simulation/records.js';
 import { SPEEDS } from '../playback.js';
+import { check, integer, number, list } from './validate.js';
+import { checkSpecies } from './species.js';
+import { startSpecies } from '../simulation/species.js';
 
-const format = 'artificial-life/3';
+const format = 'artificial-life/4';
 export const pack = (world) => ({ format, world });
 
-function check(valid) {
-  if (!valid) throw new Error('Invalid or incompatible save file.');
-}
-
-const number = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
-const integer = (value, min = 0, max = Number.MAX_SAFE_INTEGER) =>
-  Number.isSafeInteger(value) && number(value, min, max);
-const list = (items, min, max = min) => Array.isArray(items) && integer(items.length, min, max);
 const point = (p) => number(p?.x, 0, SIZE) && number(p?.y, 0, SIZE);
 
 function checkSettings(world) {
@@ -50,12 +45,17 @@ function checkTerrain({ rocks, patches, plants }) {
   check(plants.every(point));
 }
 
-function checkHistory({ history, t }) {
+function checkHistory({ history, earlier, t }) {
+  check(list(earlier, 0, HISTORY_LIMIT - 1));
   check(list(history, 1, HISTORY_LIMIT));
   let last = -1;
-  for (const sample of history) {
+  for (const sample of earlier.concat(history)) {
     check(integer(sample?.t, last + 1, t));
     check(integer(sample.gen_max, 0, sample.t) && number(sample.gen, 0, sample.gen_max));
+    if (sample.pop !== undefined || sample.living !== undefined || sample.diversity !== undefined) {
+      check(integer(sample.pop, 0, MAX_POP) && integer(sample.living, 0, sample.pop));
+      check(integer(sample.diversity, 0, 100));
+    }
     last = sample.t;
   }
   check(last === t - (t % SAMPLE_INTERVAL));
@@ -63,8 +63,12 @@ function checkHistory({ history, t }) {
 
 function checkTraits(body) {
   check(body.parent === null || integer(body.parent, 1, body.id - 1));
-  check(number(body.traits?.diet, 0, 1));
-  for (const key of TRAITS) check(number(body.traits[key], MIN_TRAIT, MAX_TRAIT));
+  checkGenomeTraits(body.traits);
+}
+
+function checkGenomeTraits(traits) {
+  check(number(traits?.diet, 0, 1));
+  for (const key of TRAITS) check(number(traits[key], MIN_TRAIT, MAX_TRAIT));
 }
 
 function checkPopulation({ organisms, nextId, t, allowExtinction, paused }) {
@@ -182,6 +186,12 @@ function checkTimeline(world) {
   for (const event of timeline) {
     check(EVENTS.includes(event?.type) && integer(event.t, last, t));
     check(integer(event.value, 1));
+    if (event.type === 'split' || event.type === 'lostSpecies') {
+      check(event.value <= world.species.total);
+      check(event.type === 'split' ? integer(event.id, 1, event.value - 1) : event.id === null);
+      last = event.t;
+      continue;
+    }
     const hasHolder = [
       'generation',
       'extinct',
@@ -217,14 +227,22 @@ function upgrade(world, version) {
 }
 
 export function unpack(data) {
-  check([format, 'artificial-life/1', 'artificial-life/2'].includes(data?.format) && data.world);
+  check(
+    [format, 'artificial-life/1', 'artificial-life/2', 'artificial-life/3'].includes(data?.format) &&
+      data.world,
+  );
   checkSettings(data.world);
-  if (data.format !== format) upgrade(data.world, data.format);
+  if (data.format !== format) {
+    if (data.format !== 'artificial-life/3') upgrade(data.world, data.format);
+    data.world.earlier = [];
+  }
   checkTerrain(data.world);
   checkHistory(data.world);
   checkPopulation(data.world);
   checkArchive(data.world);
   checkRecord(data.world);
+  if (data.format !== format) startSpecies(data.world);
+  checkSpecies(data.world, checkGenomeTraits);
   checkTracking(data.world);
   return data.world;
 }

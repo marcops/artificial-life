@@ -1,4 +1,4 @@
-import { bud, paintCell } from './sprites.js';
+import { bud, paintCell, speciesHue } from './sprites.js';
 import { environment } from './background.js';
 import { renderer } from './webgl.js';
 import { tag, reticle } from './target.js';
@@ -106,7 +106,15 @@ function animate(now) {
   if (fraction < 1) animation = setTimeout(() => animate(performance.now()), FRAME_MS);
 }
 
+let speciesColors = false;
+
+export function colorBySpecies(value) {
+  speciesColors = value;
+  refresh();
+}
+
 function drawBody(b) {
+  b.hue = speciesColors ? speciesHue(b.species) : b.inheritedHue;
   if (gpu) gpu.add(b.px, b.py, b.length, b);
   else paintCell(g, b, b.px, b.py, b.length, b.angle);
   if (b.illness) {

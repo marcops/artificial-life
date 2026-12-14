@@ -1,3 +1,4 @@
+import { loseMember } from './species.js';
 import { MAX_AGE } from './rules.js';
 import { remember } from './ancestry.js';
 import { DIETS, diet, hunter, omnivore } from './traits.js';
@@ -23,6 +24,8 @@ export const EVENTS = [
   'drought',
   'bloom',
   'shortage',
+  'split',
+  'lostSpecies',
   'end',
 ];
 
@@ -107,6 +110,7 @@ export function trackLife(world, body, food) {
 export function survives(world, body) {
   if (body.health > 0 && body.age < MAX_AGE) return true;
   remember(world, body);
+  if (loseMember(world, body)) milestone(world, 'lostSpecies', body.species);
   const family = world.families[body.founder];
   if (--family.living === 0) {
     if (family.descendants) milestone(world, 'extinct', family.descendants, family.id);

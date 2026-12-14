@@ -75,7 +75,7 @@ export function updateControls(frame, previous) {
   ) {
     showSettings(stats);
   }
-  // Resuming a hidden tab or the family tree sends the same step again.
+  // Resuming a hidden tab or closing a history view sends the same step again.
   if (speed !== previous?.speed || paused !== previous?.paused || stats.t === previous?.stats.t) {
     showPlayback(frame);
     sample = { now, step: stats.t };

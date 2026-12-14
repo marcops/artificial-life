@@ -1,3 +1,4 @@
+import { labelSpecies } from './names.js';
 import { byId, format } from './dom.js';
 import { paintHolder } from './records.js';
 import { updateGenetics } from './genetics.js';
@@ -22,7 +23,8 @@ const statsLabels = {
 };
 const detailFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 const details = [];
-let selectedId = null;
+let selectedId = null,
+  selectedHue;
 let lastUpdate = 0;
 
 for (const [key, label] of Object.entries(statsLabels)) {
@@ -73,6 +75,8 @@ function portrait(body, extinct) {
   const ctx = byId('portrait').getContext('2d');
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   if (body) paintCell(ctx, body, 132, 76, 166, -0.46);
+  byId('selectedSpecies').hidden = !body;
+  if (body) labelSpecies(byId('selectedSpecies'), body.species);
   if (extinct) {
     byId('name').textContent = 'No survivors';
     byId('generation').textContent = 'Explore the final family tree';
@@ -120,10 +124,11 @@ function updateMetrics(body, stats) {
 
 export function inspect(body, following, frame) {
   const now = performance.now();
-  const changed = selectedId !== body?.id || frame.stats.pop === 0;
+  const changed = selectedId !== body?.id || selectedHue !== body?.hue || frame.stats.pop === 0;
   if (changed) {
     portrait(body, frame.stats.pop === 0);
     selectedId = body?.id;
+    selectedHue = body?.hue;
   }
   updateFollow(body, following);
   if (!changed && !frame.paused && now - lastUpdate < 180) return;

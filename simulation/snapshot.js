@@ -1,3 +1,4 @@
+import { biodiversity } from './species.js';
 import { PARAMS } from './brain.js';
 import { capacity, hunter, omnivore } from './traits.js';
 import { climate } from './climate.js';
@@ -47,7 +48,7 @@ function statistics(world) {
   return stats;
 }
 
-function pose({ id, x, y, angle, energy, hue, health, age, gen, traits, illness }) {
+function pose({ id, x, y, angle, energy, hue, health, age, gen, traits, illness, species }) {
   return [
     id,
     x,
@@ -60,6 +61,7 @@ function pose({ id, x, y, angle, energy, hue, health, age, gen, traits, illness 
     gen,
     traits,
     illness,
+    species,
   ];
 }
 
@@ -73,6 +75,7 @@ export function snapshot(world) {
     climate: climate(world.t),
     speed: world.speed,
     stats: statistics(world),
+    biodiversity: biodiversity(world),
     records: world.records,
     runs: world.runs,
     familyCount: Object.keys(world.families).length,
