@@ -14,11 +14,12 @@ import {
 } from '../simulation/rules.js';
 import { PARAMS } from '../simulation/brain.js';
 import { ARCHIVE_LIMIT } from '../simulation/ancestry.js';
-import { TRAITS, MIN_TRAIT, MAX_TRAIT, NEUTRAL, capacity } from '../simulation/traits.js';
-import { EVENT_LIMIT, EVENTS, startTracking } from '../simulation/records.js';
+import { MAX_ILLNESS } from '../simulation/illness.js';
+import { DIETS, TRAITS, MIN_TRAIT, MAX_TRAIT, NEUTRAL, capacity } from '../simulation/traits.js';
+import { EVENT_LIMIT, EVENTS, startTracking, newRuns } from '../simulation/records.js';
 import { SPEEDS } from '../playback.js';
 
-const format = 'artificial-life/2';
+const format = 'artificial-life/3';
 export const pack = (world) => ({ format, world });
 
 function check(valid) {
@@ -75,6 +76,7 @@ function checkPopulation({ organisms, nextId, t, allowExtinction, paused }) {
     ids.add(body.id);
     check(point(body) && number(body.angle, 0, TAU) && number(body.hue, 0, 1));
     checkTraits(body);
+    check(integer(body.illness, 0, MAX_ILLNESS));
     check(number(body.energy, 0, capacity(body.traits)) && number(body.health, 0, 100));
     check(number(body.baseline, -MAX_ENERGY, MAX_ENERGY));
     check(integer(body.age, 0, MAX_AGE - 1) && integer(body.gen, 0, t));
@@ -85,7 +87,7 @@ function checkPopulation({ organisms, nextId, t, allowExtinction, paused }) {
 }
 
 function checkArchive(world) {
-  check(typeof world.allowExtinction === 'boolean' && integer(world.bites));
+  check(typeof world.allowExtinction === 'boolean' && integer(world.bites) && integer(world.cases));
   check(list(world.archive, world.organisms.length ? 0 : 1, ARCHIVE_LIMIT));
   const ids = new Set(world.organisms.map((body) => body.id));
   for (const node of world.archive) {
@@ -150,7 +152,11 @@ function checkFamilies(world) {
 
 function checkTracking(world) {
   if (world.records === undefined) startTracking(world);
-  const { records, timeline, t } = world;
+  const { records, t } = world;
+  for (const group of DIETS) {
+    const run = world.runs[group];
+    check(integer(run?.best, 0, t) && integer(run.current, 0, run.best));
+  }
   check(integer(records.since, 0, t));
   for (const key of ['high', 'low']) {
     check(integer(records[key]?.value, 0, MAX_POP));
@@ -166,18 +172,31 @@ function checkTracking(world) {
     else check(integer(item.value, 1, key === 'family' ? world.births : MAX_AGE));
   }
   checkFamilies(world);
+  checkTimeline(world);
+}
+
+function checkTimeline(world) {
+  const { records, timeline, t } = world;
   check(list(timeline, 1, EVENT_LIMIT));
   let last = records.since;
   for (const event of timeline) {
     check(EVENTS.includes(event?.type) && integer(event.t, last, t));
     check(integer(event.value, 1));
-    const hasHolder = ['generation', 'extinct', 'lifespan', 'hunt', 'predator'].includes(event.type);
+    const hasHolder = [
+      'generation',
+      'extinct',
+      'lifespan',
+      'hunt',
+      'predator',
+      'omnivore',
+      'illness',
+    ].includes(event.type);
     check(hasHolder ? integer(event.id, 1, world.nextId - 1) : event.id === null);
     last = event.t;
   }
 }
 
-function upgrade(world) {
+function upgradeFounders(world) {
   check(list(world.organisms, MIN_POP, MAX_POP));
   world.allowExtinction = false;
   world.archive = [];
@@ -188,10 +207,19 @@ function upgrade(world) {
   }
 }
 
+function upgrade(world, version) {
+  if (version === 'artificial-life/1') upgradeFounders(world);
+  check(list(world.archive, 0, ARCHIVE_LIMIT) && list(world.organisms, 0, MAX_POP));
+  world.cases = 0;
+  world.runs = newRuns();
+  for (const body of world.organisms) body.illness = 0;
+  for (const body of [...world.organisms, ...world.archive]) body.traits.resistance = 1;
+}
+
 export function unpack(data) {
-  check((data?.format === format || data?.format === 'artificial-life/1') && data.world);
+  check([format, 'artificial-life/1', 'artificial-life/2'].includes(data?.format) && data.world);
   checkSettings(data.world);
-  if (data.format !== format) upgrade(data.world);
+  if (data.format !== format) upgrade(data.world, data.format);
   checkTerrain(data.world);
   checkHistory(data.world);
   checkPopulation(data.world);

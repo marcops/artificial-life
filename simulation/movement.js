@@ -2,9 +2,9 @@ import { TAU, bound } from './rules.js';
 import { avoidRocks, nearest } from './terrain.js';
 import { hunter, pace, NEUTRAL } from './traits.js';
 
-function advance(body, move, rocks) {
+function advance(body, move, rocks, motion) {
   body.angle = (body.angle + 0.35 * move.turn + TAU) % TAU;
-  const speed = 0.4 * (move.speed + 1) * pace(body.traits ?? NEUTRAL);
+  const speed = 0.4 * (move.speed + 1) * pace(body.traits ?? NEUTRAL) * motion;
   body.x = bound(body.x + speed * Math.cos(body.angle));
   body.y = bound(body.y + speed * Math.sin(body.angle));
   move.hit = avoidRocks(body, rocks);
@@ -18,6 +18,8 @@ function collisions(bodies, moves) {
       const dy = bodies[i].y - bodies[j].y;
       const squared = dx * dx + dy * dy;
       if (squared >= 1) continue;
+      if (bodies[i].illness) moves[j].exposed = true;
+      if (bodies[j].illness) moves[i].exposed = true;
       const distance = Math.sqrt(squared);
       const scale = (0.5 * (1 - distance)) / Math.max(distance, 0.001);
       moves[i].dx += scale * dx;
@@ -28,8 +30,8 @@ function collisions(bodies, moves) {
   }
 }
 
-export function movePopulation({ organisms, rocks }, moves) {
-  organisms.forEach((body, i) => advance(body, moves[i], rocks));
+export function movePopulation({ organisms, rocks }, moves, motion = 1) {
+  organisms.forEach((body, i) => advance(body, moves[i], rocks, motion));
   collisions(organisms, moves);
   organisms.forEach((body, i) => {
     body.x = bound(body.x + moves[i].dx);
@@ -42,7 +44,7 @@ export function collectFood(world, moves) {
   for (let i = 0; i < moves.length; i++) {
     const move = moves[i];
     const body = world.organisms[i];
-    if (!move.eat || body.health <= 0 || hunter(body.traits)) continue;
+    if (!move.eat || move.meal != null || body.health <= 0 || hunter(body.traits)) continue;
     move.food = nearest(body, world.plants, 1.6);
     if (move.food) eaters.set(move.food, (eaters.get(move.food) ?? 0) + 1);
   }

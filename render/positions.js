@@ -1,6 +1,6 @@
 export function interpolateFrom(previous, rows) {
   const next = new Map();
-  for (const [id, x, y, angle, energy, hue, health, age, gen, traits] of rows) {
+  for (const [id, x, y, angle, energy, hue, health, age, gen, traits, illness] of rows) {
     const old = previous.get(id);
     const ox = old?.x ?? x,
       oy = old?.y ?? y,
@@ -14,6 +14,7 @@ export function interpolateFrom(previous, rows) {
       age,
       gen,
       traits,
+      illness,
       ox,
       oy,
       oa,

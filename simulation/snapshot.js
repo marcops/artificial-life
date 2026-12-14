@@ -1,5 +1,5 @@
 import { PARAMS } from './brain.js';
-import { capacity, hunter } from './traits.js';
+import { capacity, hunter, omnivore } from './traits.js';
 import { climate } from './climate.js';
 
 function initialStats(world) {
@@ -11,6 +11,9 @@ function initialStats(world) {
     deaths: world.deaths,
     respawns: world.respawns,
     predators: 0,
+    omnivores: 0,
+    ill: 0,
+    cases: world.cases,
     bites: world.bites,
     allowExtinction: world.allowExtinction,
     food_rate: world.foodRate,
@@ -31,6 +34,8 @@ function statistics(world) {
   const stats = initialStats(world);
   for (const body of world.organisms) {
     if (hunter(body.traits)) stats.predators++;
+    else if (omnivore(body.traits)) stats.omnivores++;
+    if (body.illness) stats.ill++;
     if (body.id === world.record?.id) stats.recordAlive = true;
     stats.gen_max = Math.max(stats.gen_max, body.gen);
     stats.gen_avg += body.gen / stats.pop;
@@ -42,7 +47,7 @@ function statistics(world) {
   return stats;
 }
 
-function pose({ id, x, y, angle, energy, hue, health, age, gen, traits }) {
+function pose({ id, x, y, angle, energy, hue, health, age, gen, traits, illness }) {
   return [
     id,
     x,
@@ -54,6 +59,7 @@ function pose({ id, x, y, angle, energy, hue, health, age, gen, traits }) {
     age,
     gen,
     traits,
+    illness,
   ];
 }
 
@@ -68,6 +74,7 @@ export function snapshot(world) {
     speed: world.speed,
     stats: statistics(world),
     records: world.records,
+    runs: world.runs,
     familyCount: Object.keys(world.families).length,
     orgs: world.organisms.map(pose),
     plants,

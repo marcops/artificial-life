@@ -1,6 +1,6 @@
 import { MAX_AGE } from './rules.js';
 import { remember } from './ancestry.js';
-import { hunter } from './traits.js';
+import { DIETS, diet, hunter, omnivore } from './traits.js';
 
 export const EVENT_LIMIT = 32;
 export const EVENTS = [
@@ -13,6 +13,13 @@ export const EVENTS = [
   'newcomers',
   'hunt',
   'predator',
+  'omnivore',
+  'cold',
+  'heat',
+  'illness',
+  'grazerGone',
+  'omnivoreGone',
+  'predatorGone',
   'drought',
   'bloom',
   'shortage',
@@ -22,6 +29,23 @@ export const EVENTS = [
 export function milestone(world, type, value, id = null) {
   world.timeline.push({ type, t: world.t, value, id });
   if (world.timeline.length > EVENT_LIMIT) world.timeline.shift();
+}
+
+export function newRuns() {
+  return Object.fromEntries(DIETS.map((group) => [group, { current: 0, best: 0 }]));
+}
+
+function trackRuns(world) {
+  for (const group of DIETS) {
+    const run = world.runs[group];
+    if (world.organisms.some((body) => diet(body.traits) === group)) {
+      run.current++;
+      run.best = Math.max(run.best, run.current);
+    } else if (run.current) {
+      milestone(world, group.toLowerCase() + 'Gone', run.current);
+      run.current = 0;
+    }
+  }
 }
 
 function identity({ id, hue, gen }) {
@@ -56,6 +80,9 @@ export function register(world, body, parent) {
   }
   const family = world.families[body.founder];
   if (hunter(body.traits) && !hunter(parent.traits)) milestone(world, 'predator', parent.id, body.id);
+  if (omnivore(body.traits) && !omnivore(parent.traits)) {
+    milestone(world, 'omnivore', parent.id, body.id);
+  }
   family.living++;
   improve(world, 'family', family, ++family.descendants);
   improve(world, 'offspring', parent, ++parent.offspring);
@@ -89,6 +116,7 @@ export function survives(world, body) {
 }
 
 export function trackPopulation(world, newcomers) {
+  trackRuns(world);
   const { records, t } = world;
   const value = world.organisms.length;
   if (value > records.high.value) records.high = { value, t };

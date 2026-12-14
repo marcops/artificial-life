@@ -1,6 +1,6 @@
 import { PLANT_ENERGY, SIZE, clamp } from './rules.js';
 import { hunter, capacity } from './traits.js';
-import { nearestPrey, pursue } from './hunting.js';
+import { huntingTarget, pursue } from './hunting.js';
 import { nearest } from './terrain.js';
 import { gaussian } from './random.js';
 
@@ -42,9 +42,9 @@ function closestWall({ x, y }, distance) {
 
 function readInputs(world, body) {
   const range = RANGE * body.traits.vision;
-  const hunting = hunter(body.traits);
-  const prey = hunting ? nearestPrey(body, world.organisms, range) : null;
-  sense(body, hunting ? prey : nearest(body, world.plants, range), 0, range);
+  const plant = hunter(body.traits) ? null : nearest(body, world.plants, range);
+  const prey = huntingTarget(body, world.organisms, plant, range);
+  sense(body, prey ?? plant, 0, range);
   sense(body, nearest(body, world.organisms, range), 3, range);
   let distance = Math.min(body.x, SIZE - body.x, body.y, SIZE - body.y);
   let obstacle = closestWall(body, distance);

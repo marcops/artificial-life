@@ -6,7 +6,7 @@ import { interpolateFrom, closestToCenter, hitTest } from './positions.js';
 import { clamp } from '../simulation/rules.js';
 import { Camera } from './camera.js';
 import { MAX_FPS } from '../playback.js';
-import { hunter } from '../simulation/traits.js';
+import { hunter, omnivore } from '../simulation/traits.js';
 
 const FRAME_MS = 1000 / MAX_FPS;
 const layer = document.getElementById('sprites');
@@ -109,20 +109,37 @@ function animate(now) {
 function drawBody(b) {
   if (gpu) gpu.add(b.px, b.py, b.length, b);
   else paintCell(g, b, b.px, b.py, b.length, b.angle);
-  if (hunter(b.traits)) {
-    g.save();
-    g.translate(b.px, b.py);
-    g.rotate(b.angle);
+  if (b.illness) {
     g.beginPath();
-    const r = b.length * 0.5;
+    g.arc(b.px, b.py, b.length * 0.59, 0, Math.PI * 2);
+    g.strokeStyle = '#d9a6ff';
+    g.lineWidth = 1.4;
+    g.stroke();
+  }
+  if (hunter(b.traits) || omnivore(b.traits)) markDiet(b);
+}
+
+function markDiet(b) {
+  g.save();
+  g.translate(b.px, b.py);
+  g.rotate(b.angle);
+  g.beginPath();
+  const r = b.length * 0.5;
+  if (hunter(b.traits)) {
     g.moveTo(r, -r * 0.27);
     g.lineTo(r * 1.33, 0);
     g.lineTo(r, r * 0.27);
     g.lineWidth = clamp(r * 0.12, 1.8, 4);
     g.strokeStyle = '#ff826a';
     g.stroke();
-    g.restore();
+  } else {
+    const side = clamp(r * 0.3, 3.5, 9);
+    g.translate(r * 1.12, 0);
+    g.rotate(Math.PI / 4 - b.angle);
+    g.fillStyle = '#ffd276';
+    g.fillRect(-side / 2, -side / 2, side, side);
   }
+  g.restore();
 }
 
 function drawPlants(base) {

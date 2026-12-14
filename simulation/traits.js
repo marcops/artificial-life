@@ -1,11 +1,22 @@
 import { gaussian, uniform } from './random.js';
 import { clamp, MAX_AGE, MAX_ENERGY, MIN_AGE } from './rules.js';
 
-export const TRAITS = ['size', 'speed', 'vision', 'armor', 'metabolism'];
+export const TRAITS = ['size', 'speed', 'vision', 'armor', 'metabolism', 'resistance'];
+export const DIETS = ['Grazer', 'Omnivore', 'Predator'];
 export const MIN_TRAIT = 0.7;
 export const MAX_TRAIT = 1.3;
-export const NEUTRAL = { size: 1, speed: 1, vision: 1, armor: 1, metabolism: 1, diet: 0.5 };
+export const NEUTRAL = {
+  size: 1,
+  speed: 1,
+  vision: 1,
+  armor: 1,
+  metabolism: 1,
+  resistance: 1,
+  diet: 0.5,
+};
 export const hunter = (traits) => traits.diet >= 0.9;
+export const omnivore = (traits) => traits.diet >= 0.72 && !hunter(traits);
+export const diet = (traits) => (hunter(traits) ? 'Predator' : omnivore(traits) ? 'Omnivore' : 'Grazer');
 export const capacity = (traits) => (MAX_ENERGY * (1 + traits.size)) / 2;
 export const maturity = (traits) => Math.ceil(MIN_AGE / Math.min(1, traits.metabolism));
 export const pace = (traits) => traits.speed / Math.sqrt(traits.armor);
