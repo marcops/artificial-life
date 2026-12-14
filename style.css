@@ -58,7 +58,18 @@ aside section+section {border-top:1px solid #647572}
 .row,label {display:flex;justify-content:space-between;align-items:center;gap:8px}
 .row+.row {border-top:1px solid var(--line);margin-top:.45em;padding-top:.45em}
 #plants {color:var(--mint)}
+.record {min-height:3.85em;font-size:.91rem}
+.record div {flex:1}
+.record strong {display:block}
+#recordPortrait {width:18%;max-width:70px;margin-left:-2%}
+#recordInfo,#recordDied {font-size:.92em;color:var(--muted)}
+#locate {padding:.52em .6em;border:1px solid #47745e;color:var(--mint)}
 .history {flex:1;display:flex;flex-direction:column}
+.historyHeading {display:flex;align-items:center;gap:8px}
+#explain {width:30px;height:30px;border-radius:50%;border:1px solid #6f8883;color:var(--mint);font-weight:600}
+#evolutionHelp {width:min(92vw,510px)}
+#evolutionHelp h3 {margin:1.15em 0 .35em;font-size:1em;color:var(--mint)}
+#evolutionHelp p {margin:.5em 0 0}
 #graph {display:block;width:100%;height:0;flex:1;min-height:110px;margin:12px 0}
 .legend {justify-content:space-around;font-size:.81rem}
 .legend span+span:before {background:#bca2ff}

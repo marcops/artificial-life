@@ -1,8 +1,8 @@
 import { PARAMS } from './brain.js';
 import { MAX_ENERGY } from './rules.js';
 
-function statistics(world) {
-  const stats = {
+function initialStats(world) {
+  return {
     t: world.t,
     pop: world.organisms.length,
     plants: world.plants.length,
@@ -14,12 +14,19 @@ function statistics(world) {
     learning: world.learning,
     mutation: world.mutation,
     gen_max: 0,
+    record: world.record,
+    recordAlive: false,
     gen_avg: 0,
     energy_avg: 0,
     age_avg: 0,
     learned_avg: 0,
   };
+}
+
+function statistics(world) {
+  const stats = initialStats(world);
   for (const body of world.organisms) {
+    if (body.id === world.record?.id) stats.recordAlive = true;
     stats.gen_max = Math.max(stats.gen_max, body.gen);
     stats.gen_avg += body.gen / stats.pop;
     stats.energy_avg += body.energy / stats.pop;

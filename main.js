@@ -1,5 +1,5 @@
 import * as habitat from './render/habitat.js';
-import { inspect, resetInspector, showExtras } from './ui/inspector.js';
+import { inspect, resetInspector, showExtras, showRecord } from './ui/inspector.js';
 import { bindControls, initializeControls, status, updateControls } from './ui/controls.js';
 import { bindFiles, handleFileMessage } from './ui/files.js';
 import { recordSample, resetChart } from './ui/chart.js';
@@ -22,6 +22,7 @@ function initialize(world) {
 
 function render(next) {
   updateControls(next, frame);
+  showRecord(next.stats, frame?.stats);
   frame = next;
   recordSample(frame.hist);
   habitat.update(frame, BASE_RATE);
@@ -38,6 +39,7 @@ bindFiles(send);
 bindControls({
   send,
   follow: habitat.follow,
+  locate: () => habitat.locate(frame?.stats.record?.id),
   showStats: () => showExtras(frame?.stats),
   isPaused: () => frame?.paused,
 });

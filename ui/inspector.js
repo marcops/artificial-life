@@ -41,6 +41,30 @@ export function resetInspector() {
   byId('age').max = MAX_AGE;
 }
 
+export function showRecord({ record, recordAlive }, previous) {
+  if (record?.gen === previous?.record?.gen && recordAlive === previous?.recordAlive) return;
+  const canvas = byId('recordPortrait');
+  canvas.hidden = record?.id == null;
+  byId('locate').hidden = !recordAlive;
+  byId('recordDied').hidden = !record?.id || recordAlive;
+  const title = record?.inferred ? 'Known peak' : 'Generation record';
+  byId('recordTitle').textContent = record ? title + ' · ' + format(record.gen) : title;
+  const info = byId('recordInfo');
+  if (!record) {
+    info.textContent = 'No offspring yet';
+    return;
+  }
+  if (record.id === null) {
+    info.textContent = 'Seen at step ' + format(record.t) + ' · ID unknown';
+    return;
+  }
+  info.textContent = tag(record.id) + ' · Born at step ' + format(record.t);
+  byId('locate').setAttribute('aria-label', 'Follow organism ' + tag(record.id));
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  paintCell(ctx, { id: record.id, hue: record.hue * 360 }, 81, 48, 96, -0.46);
+}
+
 function portrait(body) {
   const ctx = byId('portrait').getContext('2d');
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);

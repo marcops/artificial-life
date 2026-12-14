@@ -41,10 +41,22 @@
         <h2 class="caps">Population</h2>
         <div class="total"><strong id="pop">–</strong> organisms</div>
         <div class="row">Plants <b id="plants">–</b></div>
-        <div class="row">Highest generation <b id="gen_max">–</b></div>
+        <div class="row">Highest living generation <b id="gen_max">–</b></div>
+        <div class="row record">
+          <canvas id="recordPortrait" width="144" height="96" aria-hidden="true" hidden></canvas>
+          <div>
+            <strong id="recordTitle">Generation record</strong>
+            <span id="recordInfo">No offspring yet</span>
+          </div>
+          <button id="locate" hidden>Follow</button>
+          <span id="recordDied" hidden>Died</span>
+        </div>
       </section>
       <section class="history">
-        <h2>Evolution</h2>
+        <div class="historyHeading">
+          <h2>Evolution</h2>
+          <button id="explain" aria-label="How does evolution work?" aria-haspopup="dialog" aria-controls="evolutionHelp" title="How does evolution work?">?</button>
+        </div>
         <canvas id="graph" role="img" aria-label="Highest and average generation over time"></canvas>
         <div class="legend"><span>Highest generation</span><span>Average generation</span></div>
       </section>
@@ -67,6 +79,19 @@
     </aside>
   </main>
 
+  <dialog id="evolutionHelp" aria-labelledby="helpTitle">
+    <form method="dialog">
+      <div class="row"><h2 id="helpTitle">How does evolution work?</h2><button aria-label="Close" class="close">×</button></div>
+      <h3>What changes over time?</h3>
+      <p>Organisms that find enough food can reproduce. Their offspring inherit a network that controls how they turn, move and eat. Small random changes can help or hurt. A family that wastes less energy may leave more descendants.</p>
+      <p>With individual learning on, an organism also adjusts its behavior during its lifetime. Its offspring start with the inherited network and learn for themselves.</p>
+      <h3>What does generation measure?</h3>
+      <p>Founders start at generation 0. Each birth adds one to the parent's generation. The chart tracks living organisms, so both lines can fall. The record keeps the first organism to reach the highest generation, even after it dies.</p>
+      <h3>Does bigger mean more evolved?</h3>
+      <p>No. Size mostly reflects current energy. Selecting an organism also enlarges it. In one run, #274 set the generation 7 record at step 1,462, then ran out of energy by step 1,975.</p>
+      <button class="outline">Done</button>
+    </form>
+  </dialog>
   <dialog id="saves">
     <div class="row"><h2>Save and load</h2><button class="close" id="closeSaves" aria-label="Close">×</button></div>
     <p id="saveStatus" role="status">Saving in this browser…</p>

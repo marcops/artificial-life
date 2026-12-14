@@ -73,11 +73,40 @@ function checkPopulation({ organisms, nextId, t }) {
   }
 }
 
+// Older saves contain living organisms and periodic samples, but no birth log.
+function knownPeak({ organisms, history, t }) {
+  let peak = null;
+  for (const { id, age, gen, hue } of organisms) {
+    if (gen > (peak?.gen ?? 0)) peak = { id, gen, hue, t: t - age, inferred: true };
+  }
+  for (const sample of history) {
+    const higher = sample.gen_max > (peak?.gen ?? 0);
+    if (higher || (sample.gen_max === peak?.gen && sample.t < peak.t)) {
+      peak = { id: null, gen: sample.gen_max, t: sample.t, inferred: true };
+    }
+  }
+  return peak;
+}
+
+function checkRecord(world) {
+  const peak = knownPeak(world);
+  if (world.record === undefined) world.record = peak;
+  const { record, nextId, t, organisms } = world;
+  if (record === null) return check(!peak);
+  check(integer(record.gen, peak?.gen ?? 1, t) && integer(record.t, record.gen, t));
+  if (record.gen === peak?.gen) check(record.t <= peak.t);
+  if (record.id === null) return check(record.inferred === true);
+  check(integer(record.id, 1, nextId - 1) && number(record.hue, 0, 1));
+  const body = organisms.find((b) => b.id === record.id);
+  if (body) check(body.gen === record.gen && body.hue === record.hue && t - body.age === record.t);
+}
+
 export function unpack(data) {
   check(data?.format === format && data.world);
   checkSettings(data.world);
   checkTerrain(data.world);
   checkHistory(data.world);
   checkPopulation(data.world);
+  checkRecord(data.world);
   return data.world;
 }
